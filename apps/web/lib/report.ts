@@ -202,7 +202,7 @@ export async function buildReport(req: ReportRequest): Promise<Report> {
     address: {
       label: req.suggestion.label,
       bbl,
-      bin: req.suggestion.bin,
+      bin: req.suggestion.bin ?? null,
       lat: req.suggestion.lat,
       lon: req.suggestion.lon,
     },

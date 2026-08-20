@@ -2,4 +2,122 @@
 @tailwind components;
 @tailwind utilities;
 
-:root { color-scheme: light dark; }
+/* ---------------------------------------------------------------------------
+   AptScore — editorial civic-records.
+
+   The reference points are NYC's own paper: HPD notices taped to a lobby door,
+   the Housing Maintenance Code, MTA station signage. Warm newsprint rather than
+   screen-white, ink rather than grey, and a stamped vermilion reserved almost
+   entirely for the moment a building is genuinely in trouble.
+--------------------------------------------------------------------------- */
+
+:root {
+  /* Paper. Slightly warm, so long violation tables do not glare. */
+  --paper:        #f7f4ed;
+  --paper-raised: #fffdf8;
+  --paper-sunk:   #efeade;
+
+  /* Ink. Near-black with a touch of warmth; never pure #000. */
+  --ink:          #17150f;
+  --ink-soft:     #4b463a;
+  --ink-faint:    #857e6d;
+  --rule:         #ddd6c6;
+
+  /* Signals. Vermilion is a stamp, not a decoration -- open hazardous
+     violations and nothing else. */
+  --signal:       #c1361f;
+  --signal-soft:  #f6e4de;
+  --caution:      #a8700d;
+  --caution-soft: #f8ecd4;
+  --good:         #2f6b45;
+  --good-soft:    #e2eee5;
+
+  --shadow-card: 0 1px 0 rgba(23, 21, 15, 0.04), 0 1px 3px rgba(23, 21, 15, 0.05);
+  --shadow-lift: 0 2px 4px rgba(23, 21, 15, 0.06), 0 12px 28px -12px rgba(23, 21, 15, 0.22);
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background: var(--paper);
+  /* Paper grain. Very low contrast; it should register as texture, not noise. */
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(193, 54, 31, 0.035) 0, transparent 42%),
+    radial-gradient(circle at 88% 4%, rgba(47, 107, 69, 0.035) 0, transparent 38%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+  background-attachment: fixed;
+}
+
+/* Display face: high-contrast editorial serif, used large and sparingly. */
+.font-display {
+  font-family: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+}
+
+/* Numerals that must line up in columns and read as record data. */
+.font-record {
+  font-family: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  font-feature-settings: 'tnum' 1;
+}
+
+.eyebrow {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 0.6875rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+/* A hairline that reads like a ruled form rather than a UI divider. */
+.rule-y { border-top: 1px solid var(--rule); }
+
+/* The perforated edge of a notice. Used on the verdict card. */
+.perf-top {
+  background-image: radial-gradient(circle at 6px 0, transparent 5px, var(--paper-raised) 5px);
+  background-size: 12px 12px;
+  background-position: 0 -6px;
+  background-repeat: repeat-x;
+}
+
+/* THESE ANIMATIONS DO NOT TOUCH OPACITY, ON PURPOSE.
+   Browsers freeze animation timelines in backgrounded tabs. A frozen animation
+   sits in its "running" phase at time 0, which means its 0% keyframe still
+   applies -- so anything that starts at `opacity: 0` stays invisible for as
+   long as the tab is in the background, whatever the fill mode. Dropping
+   `fill: both` was not enough; the score still rendered blank, and opening a
+   report then switching tabs while it loads is completely ordinary behaviour.
+
+   So entrance motion is expressed purely as transform. If the timeline never
+   advances, the element is simply in its final position, fully legible. Motion
+   is a garnish here; never a precondition for reading the page. */
+@keyframes rise {
+  from { transform: translateY(14px); }
+  to   { transform: none; }
+}
+.rise { animation: rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1); }
+
+@keyframes stamp {
+  0%   { transform: scale(1.3) rotate(-7deg); }
+  60%  { transform: scale(0.97) rotate(-2deg); }
+  100% { transform: scale(1) rotate(-2.5deg); }
+}
+.stamp { animation: stamp 0.5s cubic-bezier(0.2, 0.8, 0.3, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .rise, .stamp { animation: none; }
+}
+
+/* Focus that suits ink on paper. */
+*:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+::selection { background: var(--ink); color: var(--paper); }

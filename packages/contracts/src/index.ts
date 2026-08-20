@@ -16,13 +16,13 @@ import type { ScoreResult } from '@aptscore/scoring';
 
 export const AddressSuggestion = z.object({
   /** Pelias gid, e.g. "nycpad:venue:7972". Our stable handle for the record. */
-  gid: z.string().min(1),
+  gid: z.string().min(1).optional(),
   label: z.string().min(1),
   bbl: z.string().regex(/^\d{10}$/, 'BBL must be 10 digits'),
-  bin: z.string().regex(/^\d{6,7}$/).nullable(),
-  borough: z.string().nullable(),
-  neighbourhood: z.string().nullable(),
-  postalcode: z.string().nullable(),
+  bin: z.string().regex(/^\d{6,7}$/).nullish(),
+  borough: z.string().nullish(),
+  neighbourhood: z.string().nullish(),
+  postalcode: z.string().nullish(),
   lat: z.number(),
   lon: z.number(),
 });
@@ -129,7 +129,12 @@ export type BuildingMetrics = z.infer<typeof BuildingMetrics>;
  * ---------------------------------------------------------------------- */
 
 export const ReportRequest = z.object({
-  /** The full suggestion the user selected. Free text is not accepted. */
+  /**
+   * The address the user picked. Only the identifying fields are required --
+   * BBL, label and coordinates -- so a report can be reconstructed from a
+   * shareable URL. Free text is still never accepted: a BBL is the city's own
+   * verified lot identifier, and everything we report is keyed on it.
+   */
   suggestion: AddressSuggestion,
   unit: z.string().trim().max(16).optional(),
   askingRent: z.number().int().positive().max(100_000).optional(),

@@ -1,16 +1,42 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import { SiteHeader } from '../components/chrome/SiteHeader';
+import { SiteFooter } from '../components/chrome/SiteFooter';
 
 export const metadata: Metadata = {
-  title: 'AptScore — NYC building reports',
-  description: 'Sourced building condition reports for NYC apartments.',
+  title: 'AptScore — what the city knows about a NYC apartment',
+  description:
+    'Enter a New York City address and see the housing records the city already holds: '
+    + 'open violations, how fast the landlord fixes things, and which trains are nearby.',
+  openGraph: {
+    title: 'AptScore',
+    description: 'What the city knows about a NYC apartment, before you sign.',
+    type: 'website',
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-neutral-50 text-neutral-900 antialiased">
-        {children}
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+          rel="stylesheet"
+        />
+      </head>
+      <body className="min-h-screen font-sans text-ink antialiased">
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50
+                     focus:rounded-sm focus:bg-ink focus:px-4 focus:py-2 focus:text-paper"
+        >
+          Skip to content
+        </a>
+        <SiteHeader />
+        <div id="main">{children}</div>
+        <SiteFooter />
       </body>
     </html>
   );
