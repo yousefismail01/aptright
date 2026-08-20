@@ -1,0 +1,250 @@
+import { Injectable } from '@nestjs/common';
+import {
+  type Report, type ReportRequest, type ViolationRecord,
+  type DataQualityNotice, type BuildingMetrics, type DatasetVersion,
+} from '@aptscore/contracts';
+import { scoreBuilding, SCORING_CONFIG, type ScoredViolation } from '@aptscore/scoring';
+import { DbService } from '../db/db.service.js';
+import { CacheService } from '../cache/cache.service.js';
+import { normalizeApartment, matchesUnit } from '../violations/apartment.js';
+
+const CACHE_TTL_SECONDS = 60 * 60 * 24;
+/** Bound the per-request row count; the score decays old violations to nothing anyway. */
+const VIOLATION_LIMIT = 1_000;
+/** A dataset older than this is flagged as stale in the UI. */
+const FRESHNESS_BUDGET_DAYS = 45;
+
+interface MetricsRow {
+  bbl: string; bin: string | null; in_pluto: boolean; in_hpd_registration: boolean;
+  bin_count_on_lot: number | null; unit_count_res: number | null; unit_count_total: number | null;
+  year_built: number | null; building_class: string | null; num_floors: string | null;
+  nta: string | null; open_violations_a: number; open_violations_b: number;
+  open_violations_c: number; total_violations_3yr: number;
+  violations_per_unit_per_year: string | null; cure_rate: string | null; cure_rate_n: number;
+  head_officer_name: string | null; managing_agent_name: string | null;
+  registration_expiry: Date | null; last_refreshed_at: Date;
+}
+
+interface ViolationRow {
+  violationid: number; buildingid: number | null; violation_class: 'A' | 'B' | 'C';
+  category: ViolationRecord['category']; outcome: ViolationRecord['outcome'];
+  status: string | null; description: string | null; issued_date: Date | null;
+  deadline: Date | null; apartment: string | null; rentimpairing: boolean | null;
+}
+
+@Injectable()
+export class ReportService {
+  constructor(private readonly db: DbService, private readonly cache: CacheService) {}
+
+  async build(req: ReportRequest): Promise<Report> {
+    const bbl = req.suggestion.bbl;
+    const unit = normalizeApartment(req.unit ?? null);
+
+    const key = `report:v1:${bbl}:${unit ?? '-'}`;
+    const cached = await this.cache.get<Report>(key);
+    if (cached) return cached;
+
+    const [metricsRow] = await this.db.query<MetricsRow>(
+      `SELECT * FROM aptscore.building_metrics WHERE bbl = $1`, [bbl],
+    );
+    const violationRows = await this.db.query<ViolationRow>(
+      `SELECT violationid, buildingid, violation_class, category, outcome, status,
+              description, issued_date, deadline, apartment, rentimpairing
+       FROM aptscore.violation_scored
+       WHERE bbl = $1
+       ORDER BY issued_date DESC NULLS LAST
+       LIMIT ${VIOLATION_LIMIT}`, [bbl],
+    );
+    const sources = await this.loadSources();
+
+    const notices: DataQualityNotice[] = [];
+    const metrics = metricsRow ? toMetrics(metricsRow, notices) : null;
+
+    if (!metrics) {
+      // No row at all: the lot is in neither PLUTO nor HPD violations. Say so.
+      notices.push({
+        code: 'BUILDING_NOT_IN_HPD', severity: 'warning',
+        message: 'We have no records for this building in HPD or PLUTO data. ' +
+                 'That is not a clean record -- it means we could not find it at all.',
+      });
+    }
+
+    const all = violationRows.map((r) => toViolation(r));
+    const unitViolations = unit ? all.filter((v) => matchesUnit(v.apartment, unit)) : [];
+    if (unit && unitViolations.length === 0) {
+      notices.push({
+        code: 'UNIT_NOT_MATCHED', severity: 'info',
+        message: `No violations are recorded against apartment ${unit}. Violations ` +
+                 `filed for the building as a whole are listed below.`,
+      });
+    }
+
+    notices.push({
+      code: 'COMPLAINTS_NOT_LOADED', severity: 'info',
+      message: 'Tenant 311 complaints are not yet included in this report. ' +
+               'Their absence does not mean no complaints were filed.',
+    });
+    for (const s of sources) {
+      if (s.dataAsOf && daysSince(s.dataAsOf) > FRESHNESS_BUDGET_DAYS) {
+        notices.push({
+          code: 'STALE_DATA', severity: 'warning',
+          message: `${s.dataset} data is from ${s.dataAsOf} and may be out of date.`,
+        });
+      }
+    }
+
+    const score = metrics
+      ? scoreBuilding(
+          {
+            metrics: {
+              bbl,
+              unitCount: metrics.unitCountRes,
+              inHpdRegistration: metrics.inHpdRegistration,
+              inPluto: metrics.inPluto,
+            },
+            violations: all
+              .filter((v): v is ViolationRecord & { issuedDate: string } => !!v.issuedDate)
+              .map<ScoredViolation>((v) => ({
+                violationId: v.violationId,
+                category: v.category,
+                violationClass: v.violationClass,
+                outcome: v.outcome,
+                issuedDate: v.issuedDate,
+                apartment: v.apartment,
+                description: v.description,
+              })),
+            asOf: new Date().toISOString().slice(0, 10),
+          },
+          { buildingCondition: 1 },
+        )
+      : null;
+
+    const report: Report = {
+      address: {
+        label: req.suggestion.label, bbl, bin: req.suggestion.bin,
+        lat: req.suggestion.lat, lon: req.suggestion.lon,
+      },
+      unit,
+      metrics,
+      score,
+      violations: {
+        unit: unitViolations,
+        building: unit ? all.filter((v) => !matchesUnit(v.apartment, unit)) : all,
+      },
+      dataQuality: notices,
+      sources,
+    };
+
+    await this.cache.set(key, report, CACHE_TTL_SECONDS);
+    return report;
+  }
+
+  private async loadSources(): Promise<DatasetVersion[]> {
+    const rows = await this.db.query<{
+      dataset: string; source_url: string; row_count: string;
+      loaded_at: Date; data_as_of: Date | null;
+    }>(`SELECT dataset, source_url, row_count, loaded_at, data_as_of
+        FROM aptscore.dataset_versions ORDER BY dataset`);
+    return rows.map((r) => ({
+      dataset: r.dataset,
+      sourceUrl: r.source_url,
+      rowCount: Number(r.row_count),
+      loadedAt: r.loaded_at.toISOString(),
+      dataAsOf: r.data_as_of ? r.data_as_of.toISOString().slice(0, 10) : null,
+    }));
+  }
+}
+
+function daysSince(isoDate: string): number {
+  return (Date.now() - Date.parse(isoDate)) / 86_400_000;
+}
+
+function toMetrics(r: MetricsRow, notices: DataQualityNotice[]): BuildingMetrics {
+  if (!r.in_hpd_registration) {
+    notices.push({
+      code: 'BUILDING_NOT_IN_HPD', severity: 'warning',
+      message: 'This building has no current HPD registration on file. Small ' +
+               'buildings are not always required to register, so this is not ' +
+               'necessarily a problem -- but it does mean we cannot identify the owner.',
+    });
+  }
+  if (!r.in_pluto) {
+    notices.push({
+      code: 'BUILDING_NOT_IN_PLUTO', severity: 'warning',
+      message: 'This lot is not in the city tax-lot dataset, so we have no ' +
+               'unit count, year built, or building class for it.',
+    });
+  }
+  if (r.unit_count_res === null || r.unit_count_res === 0) {
+    notices.push({
+      code: 'UNIT_COUNT_UNKNOWN', severity: 'warning',
+      message: 'We do not have a residential unit count for this building, so ' +
+               'violation counts cannot be compared fairly against other buildings.',
+    });
+  }
+  if ((r.bin_count_on_lot ?? 0) > 1) {
+    notices.push({
+      code: 'MULTIPLE_BUILDINGS_ON_LOT', severity: 'warning',
+      message: `This tax lot contains ${r.bin_count_on_lot} separate buildings. ` +
+               'Some records below may belong to a different building on the same lot.',
+    });
+  }
+
+  // Suppress rather than publish a cure rate computed from a handful of records.
+  const cureRateN = Number(r.cure_rate_n);
+  const showCureRate = cureRateN >= SCORING_CONFIG.cureRateMinN;
+  if (!showCureRate && cureRateN > 0) {
+    notices.push({
+      code: 'CURE_RATE_SAMPLE_TOO_SMALL', severity: 'info',
+      message: `Too few closed violations (${cureRateN}) to report a meaningful ` +
+               'repair rate for this building.',
+    });
+  }
+
+  return {
+    bbl: r.bbl,
+    bin: r.bin,
+    inPluto: r.in_pluto,
+    inHpdRegistration: r.in_hpd_registration,
+    binCountOnLot: r.bin_count_on_lot,
+    unitCountRes: r.unit_count_res,
+    unitCountTotal: r.unit_count_total,
+    yearBuilt: r.year_built,
+    buildingClass: r.building_class,
+    numFloors: r.num_floors === null ? null : Number(r.num_floors),
+    nta: r.nta,
+    openViolationsA: Number(r.open_violations_a),
+    openViolationsB: Number(r.open_violations_b),
+    openViolationsC: Number(r.open_violations_c),
+    totalViolations3yr: Number(r.total_violations_3yr),
+    violationsPerUnitPerYear:
+      r.violations_per_unit_per_year === null ? null : Number(r.violations_per_unit_per_year),
+    cureRate: showCureRate && r.cure_rate !== null ? Number(r.cure_rate) : null,
+    cureRateN,
+    headOfficerName: r.head_officer_name,
+    managingAgentName: r.managing_agent_name,
+    registrationExpiry: r.registration_expiry ? r.registration_expiry.toISOString().slice(0, 10) : null,
+    lastRefreshedAt: r.last_refreshed_at.toISOString(),
+  };
+}
+
+function toViolation(r: ViolationRow): ViolationRecord {
+  return {
+    violationId: r.violationid,
+    violationClass: r.violation_class,
+    category: r.category,
+    description: r.description ?? '',
+    status: r.status ?? '',
+    outcome: r.outcome,
+    issuedDate: r.issued_date ? r.issued_date.toISOString().slice(0, 10) : '',
+    correctByDate: r.deadline ? r.deadline.toISOString().slice(0, 10) : null,
+    apartment: normalizeApartment(r.apartment),
+    rentImpairing: r.rentimpairing,
+    // HPD Online is keyed by HPD's own BuildingID, which the violation record
+    // carries. Falls back to the city's open-data record so every row still has
+    // a verifiable source even when BuildingID is missing.
+    sourceUrl: r.buildingid
+      ? `https://hpdonline.nyc.gov/hpdonline/building/${r.buildingid}/violations`
+      : `https://data.cityofnewyork.us/resource/wvxf-dwi5.json?violationid=${r.violationid}`,
+  };
+}

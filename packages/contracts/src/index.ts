@@ -1,0 +1,162 @@
+import { z } from 'zod';
+import type { ScoreResult } from '@aptscore/scoring';
+
+/* -------------------------------------------------------------------------
+ * Geocoding
+ *
+ * NOTE ON THE GEOSEARCH API: BBL/BIN live at properties.addendum.pad.{bbl,bin}
+ * -- NOT properties.pad_bbl. Critically, the /v2/autocomplete response ALREADY
+ * carries the addendum, so we take the BBL directly off the suggestion the user
+ * selected. We deliberately do NOT re-resolve via /v2/search: searching by
+ * display label is a lossy round-trip ("2442 GARAGE BEDFORD AVENUE" and "2442
+ * BEDFORD AVENUE" are distinct PAD records) and would reintroduce exactly the
+ * wrong-building failure this design exists to prevent.
+ * ---------------------------------------------------------------------- */
+
+export const AddressSuggestion = z.object({
+  /** Pelias gid, e.g. "nycpad:venue:7972". Our stable handle for the record. */
+  gid: z.string().min(1),
+  label: z.string().min(1),
+  bbl: z.string().regex(/^\d{10}$/, 'BBL must be 10 digits'),
+  bin: z.string().regex(/^\d{6,7}$/).nullable(),
+  borough: z.string().nullable(),
+  neighbourhood: z.string().nullable(),
+  postalcode: z.string().nullable(),
+  lat: z.number(),
+  lon: z.number(),
+});
+export type AddressSuggestion = z.infer<typeof AddressSuggestion>;
+
+export const AutocompleteResponse = z.object({
+  suggestions: z.array(AddressSuggestion),
+});
+export type AutocompleteResponse = z.infer<typeof AutocompleteResponse>;
+
+/* -------------------------------------------------------------------------
+ * Data quality
+ *
+ * These are first-class response fields, not UI garnish. The type system is
+ * how we keep the promise that a building missing from HPD renders as "not
+ * found in HPD records" rather than as a clean building.
+ * ---------------------------------------------------------------------- */
+
+export const DataQualityCode = z.enum([
+  'BUILDING_NOT_IN_HPD',        // legitimate and common: small buildings need not register
+  'BUILDING_NOT_IN_PLUTO',      // rarer; usually a very new lot or a data lag
+  'UNIT_COUNT_UNKNOWN',         // cannot normalize per unit => cannot score
+  'MULTIPLE_BUILDINGS_ON_LOT',  // BBL-level counts may describe a different structure
+  'CURE_RATE_SAMPLE_TOO_SMALL', // denominator below SCORING_CONFIG.cureRateMinN
+  'COMPLAINTS_NOT_LOADED',      // P0 does not load hpd_complaints; absence != zero
+  'UNIT_NOT_MATCHED',           // a unit was supplied but matched no violation record
+  'STALE_DATA',                 // underlying dataset older than the freshness budget
+]);
+export type DataQualityCode = z.infer<typeof DataQualityCode>;
+
+export const DataQualityNotice = z.object({
+  code: DataQualityCode,
+  severity: z.enum(['info', 'warning']),
+  /** Plain-English text shown to the user verbatim. No jargon. */
+  message: z.string(),
+});
+export type DataQualityNotice = z.infer<typeof DataQualityNotice>;
+
+/* ---------------------------------------------------------------------- */
+
+export const ViolationRecord = z.object({
+  violationId: z.number().int(),
+  violationClass: z.enum(['A', 'B', 'C']),
+  category: z.enum([
+    'vacate', 'lead', 'heat', 'gas', 'safety', 'mold', 'electrical', 'leak',
+    'structural', 'pests', 'plumbing', 'disrepair', 'paint', 'sanitation',
+    'administrative', 'other',
+  ]),
+  description: z.string(),
+  /** Raw HPD status text, shown as-is. We report the record, not a conclusion. */
+  status: z.string(),
+  outcome: z.enum(['open', 'closedLate', 'closedOnTime']),
+  issuedDate: z.string(),
+  correctByDate: z.string().nullable(),
+  /** Normalized apartment label ("4A"); null for building-wide violations. */
+  apartment: z.string().nullable(),
+  rentImpairing: z.boolean().nullable(),
+  /** Deep link to the source record on HPD Online. Every number is traceable. */
+  sourceUrl: z.string().url(),
+});
+export type ViolationRecord = z.infer<typeof ViolationRecord>;
+
+export const DatasetVersion = z.object({
+  dataset: z.string(),
+  sourceUrl: z.string(),
+  rowCount: z.number(),
+  loadedAt: z.string(),
+  dataAsOf: z.string().nullable(),
+});
+export type DatasetVersion = z.infer<typeof DatasetVersion>;
+
+export const BuildingMetrics = z.object({
+  bbl: z.string(),
+  bin: z.string().nullable(),
+  inPluto: z.boolean(),
+  inHpdRegistration: z.boolean(),
+  binCountOnLot: z.number().nullable(),
+  unitCountRes: z.number().nullable(),
+  unitCountTotal: z.number().nullable(),
+  yearBuilt: z.number().nullable(),
+  buildingClass: z.string().nullable(),
+  numFloors: z.number().nullable(),
+  nta: z.string().nullable(),
+  openViolationsA: z.number(),
+  openViolationsB: z.number(),
+  openViolationsC: z.number(),
+  totalViolations3yr: z.number(),
+  violationsPerUnitPerYear: z.number().nullable(),
+  /** null when cureRateN < SCORING_CONFIG.cureRateMinN -- suppressed, not zero. */
+  cureRate: z.number().nullable(),
+  cureRateN: z.number(),
+  headOfficerName: z.string().nullable(),
+  managingAgentName: z.string().nullable(),
+  registrationExpiry: z.string().nullable(),
+  lastRefreshedAt: z.string(),
+});
+export type BuildingMetrics = z.infer<typeof BuildingMetrics>;
+
+/* -------------------------------------------------------------------------
+ * Report request / response
+ * ---------------------------------------------------------------------- */
+
+export const ReportRequest = z.object({
+  /** The full suggestion the user selected. Free text is not accepted. */
+  suggestion: AddressSuggestion,
+  unit: z.string().trim().max(16).optional(),
+  askingRent: z.number().int().positive().max(100_000).optional(),
+  bedrooms: z.number().int().min(0).max(10).optional(),
+});
+export type ReportRequest = z.infer<typeof ReportRequest>;
+
+export interface Report {
+  address: { label: string; bbl: string; bin: string | null; lat: number; lon: number };
+  unit: string | null;
+  /** null when the BBL has no row in building_metrics at all. */
+  metrics: BuildingMetrics | null;
+  /** null when the inputs cannot support a score. Never defaulted to 100. */
+  score: ScoreResult | null;
+  violations: {
+    /** Violations matched to the supplied unit. Empty when no unit was given. */
+    unit: ViolationRecord[];
+    building: ViolationRecord[];
+  };
+  dataQuality: DataQualityNotice[];
+  sources: DatasetVersion[];
+}
+
+/** Hard failures. Anything recoverable becomes a DataQualityNotice instead. */
+export const ReportErrorCode = z.enum([
+  'INVALID_SUGGESTION',   // payload failed validation / no BBL on the record
+  'UPSTREAM_UNAVAILABLE', // GeoSearch down
+  'INTERNAL',
+]);
+export type ReportErrorCode = z.infer<typeof ReportErrorCode>;
+
+export type ReportResponse =
+  | { ok: true; report: Report }
+  | { ok: false; error: { code: ReportErrorCode; message: string } };

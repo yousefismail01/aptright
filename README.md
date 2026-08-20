@@ -1,0 +1,108 @@
+# AptScore
+
+Enter a NYC address, get a sourced report on what the city's records say about
+that building. **Phase 0**: address entry, geocoding to BBL, HPD violations, and
+one sub-score (Building Condition).
+
+## What Phase 0 does and does not do
+
+Does: verified address entry, BBL resolution, HPD violation history classified
+and weighted, per-unit normalization, cure rate, unit-level violation matching,
+and a report where every figure links to its source record.
+
+Does not: complaints, litigation, evictions, landlord portfolios, transit,
+neighborhood percentiles, price fairness, accounts, or the preference survey.
+Those are Phases 1–3.
+
+## Setup
+
+Requires Node 20+, Python 3.12+, Homebrew.
+
+```bash
+brew install postgresql@16 redis && brew services start postgresql@16 && brew services start redis
+corepack enable pnpm && pnpm install
+python3 -m venv etl/.venv && ./etl/.venv/bin/pip install nycdb pyyaml
+make db-tune            # REQUIRED: stock Postgres defaults cannot do this ETL
+make etl-bootstrap      # ~2h cold (download-bound); see etl/README.md
+make dev                # api on :4000, web on :3000
+```
+
+PostGIS is not required for Phase 0 — nothing here runs a spatial query. It
+arrives with Phase 2. `docker-compose.yml` is the reproducible CI/deploy path;
+local development uses Homebrew services directly.
+
+## Layout
+
+```
+apps/web         Next.js 14 App Router — address entry and report page
+apps/api         NestJS — GeoSearch proxy, report assembly, caching
+packages/scoring pure scoring engine: no DB, no network, no clock
+packages/contracts zod schemas shared by web and api
+etl/             data acquisition and loading
+db/migrations/   plain numbered SQL
+```
+
+**`nycdb` owns the `public` schema; we own `aptscore`.** `nycdb --load` drops and
+recreates its tables, so anything we derive must live outside `public` or it is
+destroyed on every refresh.
+
+## Four rules this codebase enforces
+
+**1. Every number traces to a source record.** Each violation row links to HPD
+Online. The sources panel lists every dataset with its load date. A scored report
+nobody can verify is worth nothing.
+
+**2. Absent data is never a good score.** A building missing from HPD renders as
+"we could not find this building," not as 100. `scoreBuilding` returns
+`value: null` with a reason rather than inventing a number, and the response
+type makes that state impossible to ignore.
+
+**3. We report records, not verdicts.** "HPD issued a Class C violation on
+2026-04-12" — never "this landlord is negligent." The facts are public records,
+which is strong protection; editorializing on top of them is not. Cure rates
+computed from fewer than 10 assessable violations are suppressed rather than
+published about a named business.
+
+**4. Scoring stays pure.** `packages/scoring` has no database, no network, and
+no clock — `asOf` is a parameter. A recency-decayed score that changes between
+two calls in one request is a bug nobody can reproduce.
+
+## The scoring trap, in one paragraph
+
+Under Local Law 55, **all pest violations are Class C** — the same hazard class
+as no heat in January. Weighting by hazard class alone makes a mouse sighting as
+severe as a winter without heat, and pest citations are common enough to swamp
+every other signal. So the model is `base[category] × class_mult[class] ×
+recency × status_mult`, where `base` deliberately moderates the class multiplier
+(`pests: 5` against `heat: 12` and `lead: 15`). Mold has the mirror-image
+problem: it escalates to Class C either by real severity or by the owner failing
+to file paperwork, and the record cannot tell you which. `packages/scoring` has
+a regression test that fails if anyone collapses this back to a class-only
+model.
+
+## Calibration
+
+`packages/scoring` maps weighted violation load to 0-100 through a curve whose
+constant is **fitted, not chosen**:
+
+```bash
+node scripts/calibrate.mjs
+```
+
+It samples real buildings, computes their load with the actual scoring
+function, and reports the constant that puts the median building at a target
+score. Re-run it after changing base weights or category rules — both move the
+distribution, and a stale constant produces scores that look authoritative and
+mean nothing. Current fit (2026-08-20, 4,000 buildings): p25 95, p50 75, p75 62,
+p90 49, p99 36.
+
+## Verify
+
+```bash
+make typecheck && make test
+```
+
+22 scoring tests and 8 apartment-normalization tests. Several are regression
+guards for specific ways this model can be silently broken — collapsing the
+category weights into a class-only model, letting HPD-dismissed violations count
+against a building, or scoring an unregistered building as clean.

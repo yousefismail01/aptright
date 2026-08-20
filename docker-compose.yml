@@ -1,0 +1,46 @@
+# Reproducible environment for CI and deployment.
+#
+# Local development on macOS uses Homebrew Postgres/Redis instead (see README):
+# Docker Desktop needs an admin-password install, and Phase 0 runs no spatial
+# queries, so PostGIS is not required yet. It is included here because Phase 2
+# (transit, parks, isochrones) will need it.
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_DB: aptscore
+      POSTGRES_USER: aptscore
+      POSTGRES_PASSWORD: aptscore
+    ports: ['5432:5432']
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U aptscore -d aptscore']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    ports: ['6379:6379']
+    command: ['redis-server', '--save', '', '--appendonly', 'no']
+
+  etl:
+    build: ./etl
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      NYCDB_DB: aptscore
+      NYCDB_USER: aptscore
+      NYCDB_PASSWORD: aptscore
+      NYCDB_HOST: db
+      NYCDB_PORT: '5432'
+    volumes:
+      - ./etl/data:/etl/data
+    # Not run automatically: a cold bootstrap downloads ~5.3GB. Run explicitly:
+    #   docker compose run --rm etl ./bootstrap.sh
+    profiles: ['etl']
+
+volumes:
+  pgdata:
