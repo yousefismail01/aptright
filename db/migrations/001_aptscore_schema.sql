@@ -44,7 +44,13 @@ CREATE TABLE IF NOT EXISTS aptscore.building_metrics (
   -- >1 means this tax lot carries multiple buildings, so lot-level violation
   -- counts may describe a different structure than the one the user typed.
   -- Surface it; do not silently aggregate.
-  bin_count_on_lot     smallint,
+  --
+  -- Sourced from PLUTO's numbldgs, which counts buildings actually standing on
+  -- the lot. Counting distinct BINs among violations instead would undercount:
+  -- a three-building lot where only one building has ever been cited would
+  -- report 1, and the warning would never fire for exactly the lots that need
+  -- it most.
+  building_count_on_lot smallint,
   -- Snapshot of aptscore.dataset_versions at refresh time, so a report served
   -- from cache can state exactly which vintage of data produced it.
   source_versions      jsonb       NOT NULL DEFAULT '{}'::jsonb,

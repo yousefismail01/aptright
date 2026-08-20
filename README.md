@@ -86,6 +86,19 @@ to file paperwork, and the record cannot tell you which. `packages/scoring` has
 a regression test that fails if anyone collapses this back to a class-only
 model.
 
+## Known limits
+
+- **`nta` covers 222,465 of 859,124 buildings.** It comes from violation
+  records (PLUTO does not publish NTA), so a building that has never been cited
+  has no neighborhood. Harmless for percentile scoring — those buildings score
+  at the top regardless — but it is not a general-purpose geography column.
+- **7.4% of violations classify as `other`**, a long tail of distinct citations.
+- **Rate limiting is in-process.** 60 req/min per IP, held in memory. It does
+  not survive a restart or span instances; move it to Redis before running more
+  than one replica.
+- **The Docker Compose ETL path is untested.** Development ran on Homebrew
+  services throughout.
+
 ## Calibration
 
 `packages/scoring` maps weighted violation load to 0-100 through a curve whose

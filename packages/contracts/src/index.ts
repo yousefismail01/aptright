@@ -98,7 +98,7 @@ export const BuildingMetrics = z.object({
   bin: z.string().nullable(),
   inPluto: z.boolean(),
   inHpdRegistration: z.boolean(),
-  binCountOnLot: z.number().nullable(),
+  buildingCountOnLot: z.number().nullable(),
   unitCountRes: z.number().nullable(),
   unitCountTotal: z.number().nullable(),
   yearBuilt: z.number().nullable(),
@@ -153,7 +153,8 @@ export interface Report {
 export const ReportErrorCode = z.enum([
   'INVALID_SUGGESTION',   // payload failed validation / no BBL on the record
   'UPSTREAM_UNAVAILABLE', // GeoSearch down
-  'INTERNAL',
+  'RATE_LIMITED',         // per-IP limit exceeded; carries a retry hint
+  'INTERNAL',             // deliberately opaque; the real cause is server-side
 ]);
 export type ReportErrorCode = z.infer<typeof ReportErrorCode>;
 

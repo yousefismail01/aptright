@@ -64,6 +64,10 @@ SELECT
   v.novissueddate                                           AS issued_date,
   v.apartment,
   v.rentimpairing,
+  -- Neighborhood Tabulation Area, carried for P1 percentile bucketing.
+  -- 99.97% of violation rows have one; PLUTO does not publish NTA, so a
+  -- building with no violations at all has no NTA here.
+  v.nta,
   COALESCE(v.newcorrectbydate, v.originalcorrectbydate)     AS deadline,
   COALESCE(v.certifieddate, v.currentstatusdate)            AS closed_on,
   CASE
@@ -107,7 +111,8 @@ CREATE TABLE IF NOT EXISTS aptscore.violation_scored (
   deadline         date,
   closed_on        date,
   apartment        text,
-  rentimpairing    boolean
+  rentimpairing    boolean,
+  nta              text
 );
 CREATE INDEX IF NOT EXISTS violation_scored_bbl_idx ON aptscore.violation_scored (bbl, issued_date DESC);
 
@@ -165,10 +170,11 @@ BEGIN
     INSERT INTO aptscore.violation_scored (
       violationid, buildingid, bbl, bin, violation_class, category,
       category_matched, outcome, status, description, issued_date,
-      deadline, closed_on, apartment, rentimpairing)
+      deadline, closed_on, apartment, rentimpairing, nta)
     SELECT violationid, buildingid, bbl, bin, violation_class,
            COALESCE(cat, 'other'), (cat IS NOT NULL), outcome, status,
-           description, issued_date, deadline, closed_on, apartment, rentimpairing
+           description, issued_date, deadline, closed_on, apartment,
+           rentimpairing, nta
     FROM (
       SELECT o.*, CASE %s ELSE NULL END AS cat
       FROM aptscore.v_violation_outcome o
@@ -197,8 +203,8 @@ BEGIN
   TRUNCATE aptscore.building_metrics;
 
   INSERT INTO aptscore.building_metrics (
-    bbl, bin, in_pluto, in_hpd_registration, bin_count_on_lot,
-    source_versions, last_refreshed_at,
+    bbl, bin, in_pluto, in_hpd_registration, building_count_on_lot,
+    source_versions, last_refreshed_at, nta,
     unit_count_res, unit_count_total, year_built, building_class, num_floors,
     open_violations_a, open_violations_b, open_violations_c,
     total_violations_3yr, violations_per_unit_per_year,
@@ -215,7 +221,7 @@ BEGIN
     SELECT
       bbl,
       MAX(bin)                                                        AS bin,
-      NULLIF(COUNT(DISTINCT bin), 0)::smallint                        AS bin_count_on_lot,
+      MAX(nta)                                                        AS nta,
       COUNT(*) FILTER (WHERE outcome = 'open' AND violation_class = 'A')::int AS open_a,
       COUNT(*) FILTER (WHERE outcome = 'open' AND violation_class = 'B')::int AS open_b,
       COUNT(*) FILTER (WHERE outcome = 'open' AND violation_class = 'C')::int AS open_c,
@@ -257,9 +263,10 @@ BEGIN
     v.bin,
     (p.bbl IS NOT NULL)                                               AS in_pluto,
     (rc.registrationid IS NOT NULL)                                   AS in_hpd_registration,
-    v.bin_count_on_lot,
+    p.numbldgs::smallint,
     (SELECT j FROM versions),
     now(),
+    v.nta,
     p.unitsres, p.unitstotal, p.yearbuilt, p.bldgclass, p.numfloors,
     COALESCE(v.open_a, 0), COALESCE(v.open_b, 0), COALESCE(v.open_c, 0),
     COALESCE(v.total_3yr, 0),

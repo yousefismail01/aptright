@@ -32,7 +32,7 @@ const DEFAULT_FRESHNESS_BUDGET_DAYS = 60;
 
 interface MetricsRow {
   bbl: string; bin: string | null; in_pluto: boolean; in_hpd_registration: boolean;
-  bin_count_on_lot: number | null; unit_count_res: number | null; unit_count_total: number | null;
+  building_count_on_lot: number | null; unit_count_res: number | null; unit_count_total: number | null;
   year_built: number | null; building_class: string | null; num_floors: string | null;
   nta: string | null; open_violations_a: number; open_violations_b: number;
   open_violations_c: number; total_violations_3yr: number;
@@ -209,11 +209,12 @@ function toMetrics(r: MetricsRow, notices: DataQualityNotice[]): BuildingMetrics
                'violation counts cannot be compared fairly against other buildings.',
     });
   }
-  if ((r.bin_count_on_lot ?? 0) > 1) {
+  if ((r.building_count_on_lot ?? 0) > 1) {
     notices.push({
       code: 'MULTIPLE_BUILDINGS_ON_LOT', severity: 'warning',
-      message: `This tax lot contains ${r.bin_count_on_lot} separate buildings. ` +
-               'Some records below may belong to a different building on the same lot.',
+      message: `City records place ${r.building_count_on_lot} buildings on this tax lot. ` +
+               'Violations are filed against the lot, so some records below may ' +
+               'belong to a different building at this address.',
     });
   }
 
@@ -233,7 +234,7 @@ function toMetrics(r: MetricsRow, notices: DataQualityNotice[]): BuildingMetrics
     bin: r.bin,
     inPluto: r.in_pluto,
     inHpdRegistration: r.in_hpd_registration,
-    binCountOnLot: r.bin_count_on_lot,
+    buildingCountOnLot: r.building_count_on_lot,
     unitCountRes: r.unit_count_res,
     unitCountTotal: r.unit_count_total,
     yearBuilt: r.year_built,

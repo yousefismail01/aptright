@@ -43,7 +43,10 @@ SELECT
   NULLIF(unitstotal,'')::numeric::integer   AS unitstotal,
   NULLIF(yearbuilt, '')::numeric::smallint  AS yearbuilt,
   NULLIF(bldgclass, '')                     AS bldgclass,
-  NULLIF(numfloors, '')::numeric            AS numfloors
+  NULLIF(numfloors, '')::numeric            AS numfloors,
+  -- Buildings standing on this lot. Drives the "this lot has more than one
+  -- building" warning, which violation-derived BIN counts get wrong.
+  NULLIF(numbldgs,  '')::numeric::integer   AS numbldgs
 FROM aptscore.pluto_raw
 WHERE bbl IS NOT NULL AND bbl <> '';
 
