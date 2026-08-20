@@ -52,6 +52,23 @@
 -- ---------------------------------------------------------------------------
 DROP VIEW IF EXISTS aptscore.v_violation_classified;
 DROP VIEW IF EXISTS aptscore.v_violation_outcome;
+
+-- Created only when the raw nycdb table is present.
+--
+-- A hosted database does not carry public.hpd_violations at all: 005 drops it,
+-- because the API never reads it and the daily incremental sync writes straight
+-- into aptscore.violation_scored from the Socrata API. Without this guard the
+-- whole migration set is unappliable to the very deployment shape it targets --
+-- `CREATE VIEW` validates its FROM clause at creation time, so it aborts, and
+-- every later migration cascades.
+DO $guard$
+BEGIN
+  IF to_regclass('public.hpd_violations') IS NULL THEN
+    RAISE NOTICE 'public.hpd_violations absent; skipping bulk-rebuild view (expected on a hosted database)';
+    RETURN;
+  END IF;
+
+  EXECUTE $view$
 CREATE VIEW aptscore.v_violation_outcome AS
 SELECT
   v.violationid,
@@ -91,6 +108,9 @@ SELECT
   END AS outcome
 FROM public.hpd_violations v
 WHERE v.bbl IS NOT NULL;
+  $view$;
+END
+$guard$;
 
 -- ---------------------------------------------------------------------------
 -- Materialized per-violation rows. The report page reads this directly, so the

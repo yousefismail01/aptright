@@ -1,0 +1,21 @@
+# Bulk source data and the Python ETL never belong in a deployment. The
+# bootstrap runs on a real machine; the deployed app only ever talks to
+# Postgres and the Socrata API. Without this the CLI tries to upload the 4.9GB
+# hpd_violations.csv and the deploy fails on Vercel's 2GiB limit.
+etl/data/
+etl/.venv/
+etl/*.csv
+
+# Build output and local state
+node_modules/
+.next/
+dist/
+*.tsbuildinfo
+.env
+.env.local
+
+# Docs and DB tooling the runtime does not need
+db/
+DEPLOY.md
+*.md
+.git/

@@ -27,3 +27,19 @@ describe('buildSyncUrl', () => {
     expect(params.get('$limit')).toBe('50000');
   });
 });
+
+describe('buildSyncUrl borough scoping', () => {
+  it('syncs the whole city when no borough is configured', () => {
+    const w = new URL(buildSyncUrl('2026-08-19T00:00:00.000Z', 5_000, undefined)).searchParams.get('$where');
+    expect(w).not.toContain('boroid');
+  });
+
+  it('restricts to one borough when configured', () => {
+    // A partial deployment that synced the whole city would pull in buildings
+    // whose PLUTO rows it does not have -- making them unscoreable -- and grow
+    // past the free tier it was sized for.
+    const w = new URL(buildSyncUrl('2026-08-19T00:00:00.000Z', 5_000, '1')).searchParams.get('$where');
+    expect(w).toContain("boroid = '1'");
+    expect(w).toContain(':updated_at >');
+  });
+});

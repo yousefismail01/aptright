@@ -50,6 +50,7 @@ export const DataQualityCode = z.enum([
   'COMPLAINTS_NOT_LOADED',      // P0 does not load hpd_complaints; absence != zero
   'UNIT_NOT_MATCHED',           // a unit was supplied but matched no violation record
   'STALE_DATA',                 // underlying dataset older than the freshness budget
+  'PARTIAL_COVERAGE',           // this deployment carries a subset of the city
 ]);
 export type DataQualityCode = z.infer<typeof DataQualityCode>;
 

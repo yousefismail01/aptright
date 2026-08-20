@@ -7,3 +7,4 @@ dist/
 etl/data/
 etl/.venv/
 .DS_Store
+.vercel

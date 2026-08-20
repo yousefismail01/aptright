@@ -35,8 +35,10 @@ print(f"DROP TABLE IF EXISTS aptscore.pluto_raw;\nCREATE TABLE aptscore.pluto_ra
 
 echo "[$(date +%H:%M:%S)] projecting typed columns"
 "${PSQL[@]}" <<'SQL'
-DROP TABLE IF EXISTS aptscore.pluto;
-CREATE TABLE aptscore.pluto AS
+-- The table itself is defined in db/migrations/006 so that a database built
+-- from migrations alone (a hosted one) has it. This only refills it.
+TRUNCATE aptscore.pluto;
+INSERT INTO aptscore.pluto (bbl, unitsres, unitstotal, yearbuilt, bldgclass, numfloors, numbldgs)
 SELECT
   lpad(regexp_replace(bbl, '\..*$', ''), 10, '0')::char(10) AS bbl,
   NULLIF(unitsres,  '')::numeric::integer   AS unitsres,
@@ -48,9 +50,9 @@ SELECT
   -- building" warning, which violation-derived BIN counts get wrong.
   NULLIF(numbldgs,  '')::numeric::integer   AS numbldgs
 FROM aptscore.pluto_raw
-WHERE bbl IS NOT NULL AND bbl <> '';
+WHERE bbl IS NOT NULL AND bbl <> ''
+ON CONFLICT (bbl) DO NOTHING;
 
-ALTER TABLE aptscore.pluto ADD PRIMARY KEY (bbl);
 DROP TABLE aptscore.pluto_raw;
 ANALYZE aptscore.pluto;
 SQL

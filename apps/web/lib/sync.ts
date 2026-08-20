@@ -17,8 +17,28 @@ import { query } from './db';
 const SODA = 'https://data.cityofnewyork.us/resource/wvxf-dwi5.json';
 const DATASET = 'hpd_violations';
 
-/** Socrata's own page ceiling for this endpoint. */
-const PAGE_SIZE = 50_000;
+/**
+ * Restricts the sync to one borough when the deployment only carries one.
+ *
+ * A partial deployment must not sync the whole city: it would pull in rows for
+ * boroughs whose PLUTO data is absent (so the buildings become unscoreable) and
+ * would grow the database straight past the free tier it was sized for. Unset
+ * means the whole city, which is what a full deployment wants.
+ *   1 Manhattan  2 Bronx  3 Brooklyn  4 Queens  5 Staten Island
+ */
+const BOROUGH = process.env.APTSCORE_BOROUGH_ID;
+
+/**
+ * Rows per page.
+ *
+ * Socrata will serve 50,000, and that is what this used to request -- which
+ * worked fine on a 24GB laptop and died with "out of memory" on a 2GB Vercel
+ * function. A page is held three times over at peak: the raw JSON text, the
+ * parsed objects, and the JSON.stringify copy handed to Postgres. 5,000 keeps
+ * that footprint in the low tens of megabytes. The extra round trips cost far
+ * less than the memory headroom they buy: a normal daily delta is ~4 pages.
+ */
+const PAGE_SIZE = 5_000;
 
 /**
  * Stop fetching with time to spare so the run can still commit its watermark
@@ -36,10 +56,17 @@ const COLD_START_LOOKBACK_DAYS = 7;
  * advances, and the sync silently re-fetches the same window forever while
  * reporting success. Exported so a test can hold that requirement in place.
  */
-export function buildSyncUrl(watermark: string, pageSize: number): string {
+export function buildSyncUrl(
+  watermark: string,
+  pageSize: number,
+  boroughId = BOROUGH,
+): string {
+  const where =
+    `:updated_at > '${watermark.replace(/Z$/, '')}'` +
+    (boroughId ? ` AND boroid = '${boroughId}'` : '');
   return (
     `${SODA}?$limit=${pageSize}&$order=:updated_at&$select=${encodeURIComponent(':*,*')}` +
-    `&$where=${encodeURIComponent(`:updated_at > '${watermark.replace(/Z$/, '')}'`)}`
+    `&$where=${encodeURIComponent(where)}`
   );
 }
 

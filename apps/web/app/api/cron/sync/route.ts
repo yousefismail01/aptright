@@ -13,8 +13,19 @@ export const maxDuration = 300;
 export async function GET(req: Request) {
   // Vercel Cron sends this header; a public endpoint that rewrites the
   // database must not be callable by anyone who guesses the path.
+  //
+  // FAIL CLOSED. An earlier version skipped the check when CRON_SECRET was
+  // unset, which is exactly backwards: a misconfigured deploy -- and an empty
+  // variable is easy to create by accident -- would silently expose a
+  // database-writing endpoint to the internet. Refusing to run is the safe
+  // failure; a cron that does not fire is visible in sync_state, whereas an
+  // open write endpoint is not visible at all.
   const secret = process.env.CRON_SECRET;
-  if (secret && req.headers.get('authorization') !== `Bearer ${secret}`) {
+  if (!secret) {
+    console.error('[cron/sync] CRON_SECRET is not set; refusing to run');
+    return new NextResponse('Not configured', { status: 503 });
+  }
+  if (req.headers.get('authorization') !== `Bearer ${secret}`) {
     return new NextResponse('Unauthorized', { status: 401 });
   }
 
