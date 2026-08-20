@@ -38,6 +38,27 @@ Postgres costs little, and a quiet day costs almost nothing.
 app never reads, one replicated JSON blob, 637k uninteresting tax lots, and
 violations outside the scoring window. Comfortably inside a small managed tier.
 
+## Running it free while pre-launch
+
+The full 3.2GB database needs a paid tier. To stay at $0 during development,
+load a subset: **Manhattan, the full 10-year scoring window, descriptions kept
+only for the 3 years the report actually displays — 354MB** against Neon Free's
+0.5GB. Scores inside Manhattan are exactly correct; nothing is approximated.
+
+Two things make that honest rather than misleading:
+
+- `APTSCORE_BOROUGH_ID=1` scopes the daily sync to match. Without it the sync
+  pulls all five boroughs, growing past the free tier and adding buildings
+  whose PLUTO rows are absent — which makes them unscoreable.
+- `APTSCORE_COVERAGE_NOTE` puts a warning on every report saying the dataset is
+  partial. Otherwise a building we did not load is indistinguishable from one
+  the city has no record of.
+
+Transit and parks are loaded citywide regardless — together they are 848KB, so
+even an out-of-coverage address still gets useful travel information.
+
+At launch, drop both variables and restore the full dump.
+
 ## Setup
 
 1. **Bootstrap locally** (once):

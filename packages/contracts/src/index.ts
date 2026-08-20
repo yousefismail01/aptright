@@ -135,6 +135,30 @@ export const ReportRequest = z.object({
 });
 export type ReportRequest = z.infer<typeof ReportRequest>;
 
+export interface NearbyStation {
+  stopName: string;
+  routes: string[];
+  distanceM: number;
+  /** Estimated from straight-line distance with a grid detour factor -- not a route. */
+  walkMinutes: number;
+  hasElevatorEntrance: boolean;
+}
+
+export interface NearbyPark {
+  name: string;
+  acres: number | null;
+  category: string | null;
+  distanceM: number;
+  walkMinutes: number;
+  adjacent: boolean;
+}
+
+export interface LocationContext {
+  stations: NearbyStation[];
+  parks: NearbyPark[];
+  linesNearby: string[];
+}
+
 export interface Report {
   address: { label: string; bbl: string; bin: string | null; lat: number; lon: number };
   unit: string | null;
@@ -147,6 +171,12 @@ export interface Report {
     unit: ViolationRecord[];
     building: ViolationRecord[];
   };
+  /**
+   * Transit and parks near the address. Presented as facts, not folded into
+   * the score: a commute that suits one renter is wrong for another, and
+   * weighting that properly needs the preferences survey.
+   */
+  location: LocationContext | null;
   dataQuality: DataQualityNotice[];
   sources: DatasetVersion[];
 }

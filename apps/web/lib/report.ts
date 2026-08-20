@@ -10,6 +10,7 @@ import { scoreBuilding, SCORING_CONFIG, type ScoredViolation } from "@aptscore/s
 import { normalizeApartment, matchesUnit } from "@aptscore/contracts";
 import { query } from "./db";
 import { cacheGet, cacheSet } from "./cache";
+import { nearbyLocation } from "./location";
 
 const CACHE_TTL_SECONDS = 60 * 60 * 24;
 /** Bound the per-request row count; the score decays old violations to nothing anyway. */
@@ -95,6 +96,13 @@ export async function buildReport(req: ReportRequest): Promise<Report> {
   );
   const sources = await loadSources();
 
+  // Independent of the violation data: a building we have no HPD records for
+  // still has trains and parks near it, and that is genuinely useful.
+  const location = await nearbyLocation(
+    req.suggestion.lat,
+    req.suggestion.lon,
+  ).catch(() => null);
+
   const notices: DataQualityNotice[] = [];
   const metrics = metricsRow ? toMetrics(metricsRow, notices) : null;
 
@@ -118,6 +126,18 @@ export async function buildReport(req: ReportRequest): Promise<Report> {
       message:
         `No violations are recorded against apartment ${unit}. Violations ` +
         `filed for the building as a whole are listed below.`,
+    });
+  }
+
+  // A deployment running a partial dataset must say so. Otherwise a building we
+  // simply did not load looks identical to one the city has no record of, and
+  // "we could not find it at all" quietly becomes a false statement about the
+  // city's records rather than a true one about ours.
+  if (process.env.APTSCORE_COVERAGE_NOTE) {
+    notices.push({
+      code: "PARTIAL_COVERAGE",
+      severity: "warning",
+      message: process.env.APTSCORE_COVERAGE_NOTE,
     });
   }
 
@@ -193,6 +213,7 @@ export async function buildReport(req: ReportRequest): Promise<Report> {
       unit: unitViolations,
       building: unit ? all.filter((v) => !matchesUnit(v.apartment, unit)) : all,
     },
+    location,
     dataQuality: notices,
     sources,
   };

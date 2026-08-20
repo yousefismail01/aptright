@@ -8,11 +8,29 @@ one sub-score (Building Condition).
 
 Does: verified address entry, BBL resolution, HPD violation history classified
 and weighted, per-unit normalization, cure rate, unit-level violation matching,
-and a report where every figure links to its source record.
+nearby subway lines and parks with walk-time estimates, and a report where every
+figure links to its source record.
 
-Does not: complaints, litigation, evictions, landlord portfolios, transit,
-neighborhood percentiles, price fairness, accounts, or the preference survey.
-Those are Phases 1–3.
+Does not: complaints, litigation, evictions, landlord portfolios, neighborhood
+percentiles, price fairness, accounts, or the preference survey. Those are
+Phases 1–3.
+
+## Getting around
+
+Every report lists the nearest subway stations — which trains, how far, roughly
+how long a walk — and the nearest parks. Two things about the data:
+
+- **Stations are grouped by MTA complex, never by name.** "Fordham Rd" is two
+  stations 800m apart (B/D on Grand Concourse, 4 on Jerome Av), and Manhattan
+  has a "23 St" on six lines. Grouping by name would report the nearer one's
+  distance for all of their trains.
+- **Parks use a bounding box, not a centroid.** Central Park's centroid is a
+  mile from a building on Fifth Avenue that is across the street from it.
+
+Walk times are straight-line distance with a grid detour factor, not routed
+directions, and the UI says so. These are presented as facts and are *not*
+folded into the score: a commute that suits one renter is wrong for another,
+and weighting it properly needs the preferences survey.
 
 ## Setup
 

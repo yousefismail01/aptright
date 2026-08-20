@@ -8,6 +8,7 @@ import { RedFlags } from '../../components/RedFlags';
 import { ScoreBar } from '../../components/ScoreBar';
 import { ViolationsTable } from '../../components/ViolationsTable';
 import { DataQuality } from '../../components/DataQuality';
+import { Location } from '../../components/Location';
 import { Sources } from '../../components/Sources';
 
 export default function ReportPage() {
@@ -135,6 +136,7 @@ export default function ReportPage() {
             <VerdictCard report={report} />
             <RedFlags report={report} />
             {report.score && <ScoreBar score={report.score} />}
+            {report.location && <Location location={report.location} />}
             <DataQuality notices={report.dataQuality} />
             {report.unit && (
               <ViolationsTable
