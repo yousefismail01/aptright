@@ -26,23 +26,40 @@ ALTER TABLE aptscore.building_metrics DROP COLUMN IF EXISTS source_versions;
 -- ---------------------------------------------------------------------------
 -- 2. Retention.
 --
--- packages/scoring drops violations older than SCORING_CONFIG.lookbackYears
--- (10) before weighting, and recency decay would have left a 10-year-old
--- violation at 3% weight anyway. These rows cannot move a score. They can
--- still appear in the violations table, so this is a genuine (small) product
--- tradeoff -- the report shows a ten-year history rather than an unbounded one,
--- which is stated in the sources footer.
+-- Old CLOSED violations can go. Old OPEN ones cannot, at any age.
 --
--- Keeps a year of margin over the scoring window so the boundary is never
--- visible in a score.
+-- The first version pruned on issue date alone, which deleted 794,821 still-open
+-- violations citywide -- 507,248 of them Class B and 130,530 Class C. That is
+-- 28% of every open violation in the city, and it made reports understate how
+-- hazardous a building is, which is the worst direction for this product to be
+-- wrong in. One Manhattan building showed 6 open violations against the city's
+-- 10, the difference being unresolved Class B and C citations from 2007.
+--
+-- An open violation is a present-tense condition a prospective tenant would
+-- inherit. Age does not diminish that; a hazard the owner has left unresolved
+-- for eighteen years is worse than one raised last month, not stale. Recency
+-- decay already handles its weight in the score -- retention should not also be
+-- deciding what exists.
+--
+-- Closed violations are history, and history older than the scoring window
+-- genuinely cannot move a score, so those still go.
 -- ---------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION aptscore.prune_violations(p_retain_years int DEFAULT 11)
 RETURNS bigint AS $$
 DECLARE n bigint;
 BEGIN
   DELETE FROM aptscore.violation_scored
-   WHERE issued_date < CURRENT_DATE - (p_retain_years || ' years')::interval;
+   WHERE issued_date < CURRENT_DATE - (p_retain_years || ' years')::interval
+     AND outcome <> 'open';
   GET DIAGNOSTICS n = ROW_COUNT;
+
+  -- Non-negotiable. Deleting millions of rows leaves the planner believing the
+  -- table is still its old size and shape, and the next step -- aggregating
+  -- every violation to compute weighted load -- then picks a catastrophic plan.
+  -- Measured: 45 seconds with fresh statistics, still unfinished after fifty
+  -- minutes without them.
+  ANALYZE aptscore.violation_scored;
+
   RETURN n;
 END;
 $$ LANGUAGE plpgsql;
