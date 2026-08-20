@@ -1,8 +1,11 @@
 import type { ScoreResult } from '@aptscore/scoring';
 import { CATEGORY_LABEL } from '../../lib/format';
 
-export function ScoreBar({ score }: { score: ScoreResult }) {
+export function ScoreBar({
+  score, nta, sampleSize,
+}: { score: ScoreResult; nta?: string | null; sampleSize?: number | null }) {
   const sub = score.subScores.buildingCondition;
+  const pct = sub.percentile;
 
   return (
     <section
@@ -36,6 +39,22 @@ export function ScoreBar({ score }: { score: ScoreResult }) {
         </div>
       )}
 
+      {/* The comparison, not the number, is what a reader can act on. A score
+          of 43 means nothing on its own; "heavier than 88% of buildings in
+          Hamilton Heights" is a fact about the choice in front of them. */}
+      {pct !== null && pct !== undefined && nta && (
+        <p className="mt-4 text-[1.05rem] leading-snug">
+          Its record is{' '}
+          <strong className={pct >= 75 ? 'text-signal' : pct >= 40 ? 'text-caution' : 'text-good'}>
+            heavier than {pct}% of buildings
+          </strong>{' '}
+          in {nta}.
+          {sampleSize ? (
+            <span className="text-ink-faint"> Compared with {sampleSize.toLocaleString()} nearby.</span>
+          ) : null}
+        </p>
+      )}
+
       <p className="mt-3 text-sm leading-relaxed text-ink-soft">
         Weighted by how serious each violation is, how recent, and whether it was ever fixed —
         then divided by the number of apartments, so a big building is not punished for being big.
@@ -67,9 +86,11 @@ export function ScoreBar({ score }: { score: ScoreResult }) {
         </div>
       )}
 
-      <p className="eyebrow mt-5">
-        Neighbourhood comparison arrives in a later release
-      </p>
+      {(pct === null || pct === undefined) && (
+        <p className="eyebrow mt-5">
+          Too few comparable buildings nearby to rank this one
+        </p>
+      )}
     </section>
   );
 }

@@ -11,6 +11,7 @@ import { normalizeApartment, matchesUnit } from "@aptscore/contracts";
 import { query } from "./db";
 import { cacheGet, cacheSet } from "./cache";
 import { nearbyLocation } from "./location";
+import { landlordPortfolio } from "./landlord";
 
 const CACHE_TTL_SECONDS = 60 * 60 * 24;
 /** Bound the per-request row count; the score decays old violations to nothing anyway. */
@@ -53,6 +54,8 @@ interface MetricsRow {
   violations_per_unit_per_year: string | null;
   cure_rate: string | null;
   cure_rate_n: number;
+  worse_than_pct_nta: number | null;
+  nta_sample_size: number | null;
   head_officer_name: string | null;
   managing_agent_name: string | null;
   registration_expiry: Date | null;
@@ -98,6 +101,8 @@ export async function buildReport(req: ReportRequest): Promise<Report> {
 
   // Independent of the violation data: a building we have no HPD records for
   // still has trains and parks near it, and that is genuinely useful.
+  const landlord = await landlordPortfolio(bbl).catch(() => null);
+
   const location = await nearbyLocation(
     req.suggestion.lat,
     req.suggestion.lon,
@@ -198,6 +203,14 @@ export async function buildReport(req: ReportRequest): Promise<Report> {
       )
     : null;
 
+  // The scorer is pure and knows nothing of other buildings, so the percentile
+  // -- which is inherently comparative -- is attached here from the precomputed
+  // neighbourhood ranking. Both measure the same weighted load; scripts/
+  // verify-scoring-parity.mjs asserts SQL and TypeScript agree on it.
+  if (score && metrics?.worseThanPctNta !== null && metrics?.worseThanPctNta !== undefined) {
+    score.subScores.buildingCondition.percentile = metrics.worseThanPctNta;
+  }
+
   const report: Report = {
     address: {
       label: req.suggestion.label,
@@ -214,6 +227,7 @@ export async function buildReport(req: ReportRequest): Promise<Report> {
       building: unit ? all.filter((v) => !matchesUnit(v.apartment, unit)) : all,
     },
     location,
+    landlord,
     dataQuality: notices,
     sources,
   };
@@ -317,6 +331,8 @@ function toMetrics(r: MetricsRow, notices: DataQualityNotice[]): BuildingMetrics
       r.violations_per_unit_per_year === null ? null : Number(r.violations_per_unit_per_year),
     cureRate: showCureRate && r.cure_rate !== null ? Number(r.cure_rate) : null,
     cureRateN,
+    worseThanPctNta: r.worse_than_pct_nta === null ? null : Number(r.worse_than_pct_nta),
+    ntaSampleSize: r.nta_sample_size === null ? null : Number(r.nta_sample_size),
     headOfficerName: r.head_officer_name,
     managingAgentName: r.managing_agent_name,
     registrationExpiry: r.registration_expiry

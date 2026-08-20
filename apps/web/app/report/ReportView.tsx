@@ -8,6 +8,7 @@ import { VerdictCard } from '../../components/report/VerdictCard';
 import { RedFlags } from '../../components/report/RedFlags';
 import { ScoreBar } from '../../components/report/ScoreBar';
 import { Location } from '../../components/report/Location';
+import { Landlord } from '../../components/report/Landlord';
 import { ViolationsTable } from '../../components/report/ViolationsTable';
 import { DataQuality } from '../../components/report/DataQuality';
 import { Sources } from '../../components/report/Sources';
@@ -100,7 +101,14 @@ export function ReportView() {
               <div className="space-y-5">
                 <VerdictCard report={report} />
                 <RedFlags report={report} />
-                {report.score && <ScoreBar score={report.score} />}
+                {report.score && (
+                  <ScoreBar
+                    score={report.score}
+                    nta={report.metrics?.nta}
+                    sampleSize={report.metrics?.ntaSampleSize}
+                  />
+                )}
+                {report.landlord && <Landlord landlord={report.landlord} />}
                 {report.location && <Location location={report.location} />}
                 <DataQuality notices={report.dataQuality} />
                 {report.unit && (

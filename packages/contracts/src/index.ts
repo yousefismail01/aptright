@@ -117,6 +117,9 @@ export const BuildingMetrics = z.object({
   /** null when cureRateN < SCORING_CONFIG.cureRateMinN -- suppressed, not zero. */
   cureRate: z.number().nullable(),
   cureRateN: z.number(),
+  /** Share of comparable buildings in the same NTA with a lighter record. */
+  worseThanPctNta: z.number().nullable(),
+  ntaSampleSize: z.number().nullable(),
   headOfficerName: z.string().nullable(),
   managingAgentName: z.string().nullable(),
   registrationExpiry: z.string().nullable(),
@@ -160,6 +163,33 @@ export interface NearbyPark {
   adjacent: boolean;
 }
 
+export interface PortfolioBuilding {
+  bbl: string;
+  address: string | null;
+  openHazardous: number;
+  unitCountRes: number | null;
+  worseThanPctNta: number | null;
+}
+
+/**
+ * Buildings whose HPD filings name the same Head Officer.
+ *
+ * Deliberately phrased as "filings name this person", not "this person owns".
+ * The grouping matches on name alone, so it both over- and under-merges; see
+ * db/migrations/011.
+ */
+export interface LandlordPortfolio {
+  headOfficerName: string;
+  buildingCount: number;
+  totalUnits: number | null;
+  openHazardous: number;
+  cureRate: number | null;
+  cureRateN: number;
+  violationsPerUnitPerYear: number | null;
+  /** A few of the heaviest records in the portfolio, for context. */
+  notableBuildings: PortfolioBuilding[];
+}
+
 export interface LocationContext {
   stations: NearbyStation[];
   parks: NearbyPark[];
@@ -184,6 +214,8 @@ export interface Report {
    * weighting that properly needs the preferences survey.
    */
   location: LocationContext | null;
+  /** null when HPD names no head officer, or names one for this building only. */
+  landlord: LandlordPortfolio | null;
   dataQuality: DataQualityNotice[];
   sources: DatasetVersion[];
 }

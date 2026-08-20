@@ -30,7 +30,13 @@ etl-load: ## Load downloaded CSVs into Postgres
 	./etl/load.sh hpd_violations
 
 etl-refresh: ## Rebuild derived tables and print the coverage report
+	node scripts/sync-scoring-weights.mjs
 	$(PSQL) -c "SELECT * FROM aptscore.refresh_all();"
+	$(PSQL) -c "SELECT aptscore.refresh_weighted_load();"
+	$(PSQL) -c "SELECT aptscore.refresh_percentiles();"
+	$(PSQL) -c "SELECT aptscore.refresh_portfolios();"
+	$(PSQL) -c "SELECT * FROM aptscore.reconcile_dataset_versions();"
+	node scripts/verify-scoring-parity.mjs
 
 etl-bootstrap: db-migrate etl-download etl-load etl-refresh ## Full cold start
 	@echo "bootstrap complete"

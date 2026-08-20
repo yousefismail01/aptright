@@ -155,6 +155,18 @@ export async function syncViolations(budgetMs = DEFAULT_BUDGET_MS): Promise<Sync
       [Array.from(touched)],
     );
     buildingsRebuilt = Number(r?.refresh_building_metrics ?? 0);
+
+    // Weighted load is per-building and can be scoped to what changed.
+    await query(`SELECT aptscore.refresh_weighted_load()`);
+
+    // Percentiles and portfolios cannot be. A percentile is a building's
+    // position among all its neighbours, so one building's violations closing
+    // shifts everyone else's rank; a portfolio aggregates across buildings that
+    // did not change. Both are recomputed whole -- measured at 0.4s and 0.9s,
+    // which is nothing against the sync's 240s budget, and a stale ranking
+    // would quietly contradict the score printed beside it.
+    await query(`SELECT aptscore.refresh_percentiles()`);
+    await query(`SELECT aptscore.refresh_portfolios()`);
   }
 
   await query(

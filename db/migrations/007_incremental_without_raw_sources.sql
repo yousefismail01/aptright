@@ -27,7 +27,7 @@ BEGIN
   -- Snapshot what we already know about ownership before the rows are removed.
   CREATE TEMP TABLE prior_reg ON COMMIT DROP AS
   SELECT bbl, registration_id, registration_expiry,
-         head_officer_name, managing_agent_name
+         head_officer_name, managing_agent_name, address
   FROM aptscore.building_metrics
   WHERE p_bbls IS NULL OR bbl = ANY(p_bbls);
 
@@ -44,7 +44,8 @@ BEGIN
       -- One registration per BBL: the most recently expiring. HPD registration
       -- goes stale after a sale, so the newest record is likeliest to name the
       -- current owner.
-      SELECT DISTINCT ON (bbl) bbl, registrationid, registrationenddate
+      SELECT DISTINCT ON (bbl) bbl, registrationid, registrationenddate,
+             NULLIF(trim(COALESCE(housenumber,'') || ' ' || COALESCE(streetname,'')), '') AS address
       FROM public.hpd_registrations
       WHERE bbl IS NOT NULL AND (p_bbls IS NULL OR bbl = ANY(p_bbls))
       ORDER BY bbl, registrationenddate DESC NULLS LAST
@@ -53,6 +54,7 @@ BEGIN
       r.bbl,
       r.registrationid                                          AS registration_id,
       r.registrationenddate                                     AS registration_expiry,
+      r.address                                                 AS address,
       MAX(NULLIF(trim(COALESCE(c.firstname,'') || ' ' || COALESCE(c.lastname,'')), ''))
         FILTER (WHERE c.type = 'HeadOfficer')                   AS head_officer_name,
       MAX(COALESCE(
@@ -61,12 +63,12 @@ BEGIN
         FILTER (WHERE c.type = 'Agent')                         AS managing_agent_name
     FROM reg r
     LEFT JOIN public.hpd_contacts c ON c.registrationid = r.registrationid
-    GROUP BY r.bbl, r.registrationid, r.registrationenddate;
+    GROUP BY r.bbl, r.registrationid, r.registrationenddate, r.address;
   ELSE
     -- Hosted path: no raw tables, so carry forward what we already recorded.
     CREATE TEMP TABLE reg_src ON COMMIT DROP AS
     SELECT bbl, registration_id, registration_expiry,
-           head_officer_name, managing_agent_name
+           head_officer_name, managing_agent_name, address
     FROM prior_reg
     WHERE registration_id IS NOT NULL;
   END IF;
@@ -103,7 +105,8 @@ BEGIN
     open_violations_a, open_violations_b, open_violations_c,
     total_violations_3yr, violations_per_unit_per_year,
     cure_rate, cure_rate_n,
-    registration_id, registration_expiry, head_officer_name, managing_agent_name
+    registration_id, registration_expiry, head_officer_name, managing_agent_name,
+    address
   )
   SELECT
     b.bbl, v.bin,
@@ -118,7 +121,7 @@ BEGIN
          THEN ROUND(v.cured::numeric / v.cure_n, 3) END,
     COALESCE(v.cure_n, 0),
     rc.registration_id, rc.registration_expiry,
-    rc.head_officer_name, rc.managing_agent_name
+    rc.head_officer_name, rc.managing_agent_name, rc.address
   FROM candidates b
   LEFT JOIN v_agg          v  ON v.bbl  = b.bbl
   LEFT JOIN aptscore.pluto p  ON p.bbl  = b.bbl
