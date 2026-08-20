@@ -1,4 +1,5 @@
 import type { LandlordPortfolio } from '@aptscore/contracts';
+import { Provenance } from './Provenance';
 
 /**
  * The owner's record across their whole portfolio.
@@ -103,12 +104,12 @@ export function Landlord({
         </div>
       )}
 
-      <p className="mt-5 border-t border-rule pt-4 text-xs leading-relaxed text-ink-faint">
-        Grouped by the head officer named on each building&rsquo;s HPD registration. That is the
-        person the city makes every owner name, including an LLC. We match on that name alone, so
-        two people who share a name show up as one owner, and one person filed under two spellings
-        shows up as two. This is who the paperwork points to, not who holds title.
-      </p>
+      <Provenance>
+        Grouped by the head officer named on each building&rsquo;s HPD registration, the person the
+        city makes every owner name, including an LLC. We match on that name alone, so two people
+        who share a name show up as one owner, and one person filed under two spellings shows up as
+        two. This is who the paperwork points to, not who holds title.
+      </Provenance>
     </section>
   );
 }

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import type { Report, ReportResponse } from '@aptscore/contracts';
 import { SearchBox } from '../../components/SearchBox';
+import { CompactSearch } from '../../components/CompactSearch';
 import { Verdict } from '../../components/report/Verdict';
 import { Panel } from '../../components/report/Panel';
 import { RedFlags } from '../../components/report/RedFlags';
@@ -83,9 +84,7 @@ export function ReportView() {
 
       {hasQuery && (
         <>
-          <div className="mb-8">
-            <SearchBox />
-          </div>
+          <CompactSearch label={label ?? ''} />
 
           <div aria-live="polite" aria-busy={state === 'loading'}>
             {state === 'loading' && <ReportSkeleton />}

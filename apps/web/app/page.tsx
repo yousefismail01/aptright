@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { SearchBox } from '../components/SearchBox';
+import { SampleReport } from '../components/SampleReport';
 
 export default function Home() {
   return (
@@ -59,39 +60,24 @@ export default function Home() {
       </section>
 
       {/* ---------------------------------------------------------------- */}
-      {/* What you get. Three claims, each tied to a specific record.       */}
+      {/* Show the product rather than describe it. Three cards explaining   */}
+      {/* what a report contains asked people to imagine it; this is one.    */}
       {/* ---------------------------------------------------------------- */}
       <section className="mx-auto max-w-5xl px-5 py-16 md:py-20">
-        <h2 className="font-display text-3xl md:text-4xl">What a report tells you</h2>
-
-        <div className="mt-10 grid gap-px overflow-hidden rounded-sm border border-rule bg-rule md:grid-cols-3">
-          {[
-            {
-              n: '01',
-              title: 'Whether it is falling apart',
-              body: 'Open violations, weighted by how serious and how recent they are. Lead paint counts for a lot more than a scuffed wall.',
-              foot: 'HPD Housing Maintenance Code violations',
-            },
-            {
-              n: '02',
-              title: 'Whether anyone fixes it',
-              body: 'How often this owner fixes things before the city’s deadline. Two buildings can have the same violation count and be nothing alike.',
-              foot: 'Correction deadlines, Classes A / B / C',
-            },
-            {
-              n: '03',
-              title: 'How you would actually get around',
-              body: 'Which trains, how far to each one, and the parks within walking distance. Measured from the door, not the neighborhood.',
-              foot: 'MTA station entrances · NYC Parks',
-            },
-          ].map((c) => (
-            <article key={c.n} className="bg-paper-raised p-7">
-              <span className="font-record text-xs text-signal">{c.n}</span>
-              <h3 className="font-display mt-3 text-2xl leading-tight">{c.title}</h3>
-              <p className="mt-3 text-[0.95rem] leading-relaxed text-ink-soft">{c.body}</p>
-              <p className="eyebrow mt-5 border-t border-rule pt-3">{c.foot}</p>
-            </article>
-          ))}
+        <div className="grid gap-10 md:grid-cols-[0.85fr_1.15fr] md:items-center">
+          <div>
+            <h2 className="font-display text-3xl md:text-4xl">This is a report</h2>
+            <p className="mt-4 max-w-measure leading-relaxed text-ink-soft">
+              Not a score you have to interpret. A verdict, what is in the building&rsquo;s favor,
+              what is against it, and the questions worth asking before you sign anything.
+            </p>
+            <p className="mt-4 max-w-measure leading-relaxed text-ink-soft">
+              Underneath sit the violations, the owner&rsquo;s record across every building they
+              file for, the rent regulation history and the nearest trains. All of it one click
+              away, none of it in your way.
+            </p>
+          </div>
+          <SampleReport />
         </div>
       </section>
 

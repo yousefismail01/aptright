@@ -1,4 +1,5 @@
 import type { RentStabilization as Stab } from '@aptscore/contracts';
+import { Provenance } from './Provenance';
 
 const HEADLINE: Record<Stab['status'], string> = {
   registered: 'The city has recorded rent-stabilized apartments here',
@@ -74,21 +75,24 @@ export function RentStabilization({ stab }: { stab: Stab }) {
         </div>
       )}
 
+      {/* The headline already states the recorded figure, so repeating it as a
+          bullet said the same thing three times on one card. */}
       <ul className="mt-5 space-y-2.5 border-t border-rule pt-4">
-        {reasons.map((r, i) => (
+        {reasons
+          .filter((r) => !(status === 'registered' && r.tone === 'positive' && /tax bill/.test(r.text)))
+          .map((r, i) => (
           <li key={i} className="flex gap-3 text-sm leading-relaxed">
             <span aria-hidden className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${DOT[r.tone]}`} />
             <span className="text-ink-soft">{r.text}</span>
           </li>
-        ))}
+          ))}
       </ul>
 
       {/* The single most important sentence on this card. */}
       <div className="mt-5 rounded-sm border border-dashed border-rule p-4">
         <p className="text-sm leading-relaxed text-ink-soft">
           <strong className="text-ink">This describes the building, not one apartment.</strong>{' '}
-          Buildings hold stabilized and market rate units side by side, and a unit&rsquo;s status
-          comes down to its own rent history. Only the state can answer that, and it does so free.
+          Only the state can tell you about a specific unit, and it does that free.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <a

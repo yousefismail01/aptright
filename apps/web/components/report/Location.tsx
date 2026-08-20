@@ -1,4 +1,5 @@
 import type { LocationContext } from '@aptscore/contracts';
+import { Provenance } from './Provenance';
 
 /** Official-ish colours for the trunk lines, so a route reads at a glance. */
 const LINE_COLOR: Record<string, string> = {
@@ -110,10 +111,11 @@ export function Location({ location }: { location: LocationContext }) {
         </div>
       )}
 
-      <p className="mt-5 border-t border-rule pt-4 text-xs leading-relaxed text-ink-faint">
-        Walk times are estimates from straight-line distance, not routed directions. Elevator
-        entrances come from the MTA feed and aren&rsquo;t a guarantee of step-free access.
-      </p>
+      <Provenance>
+        Walk times are estimated from straight line distance with an allowance for the street grid,
+        not routed directions. Elevator entrances come from the MTA feed and are not a guarantee of
+        step free access.
+      </Provenance>
     </section>
   );
 }
