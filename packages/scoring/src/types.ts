@@ -12,7 +12,14 @@ export type ViolationCategory =
   | 'leak' | 'structural' | 'pests' | 'plumbing' | 'disrepair' | 'paint'
   | 'sanitation' | 'administrative' | 'other';
 
-export type ViolationClass = 'A' | 'B' | 'C';
+/**
+ * HPD hazard class. A, B and C are the familiar three; `I` is a real fourth
+ * that HPD Online displays alongside them and that appears on 804,224 rows in
+ * the corpus -- 9.8% of it. Every Class I violation in the data predates 2012,
+ * so the ten-year lookback currently filters them all out, but the type must
+ * admit it: an unmodelled class is how a score turns into NaN.
+ */
+export type ViolationClass = 'A' | 'B' | 'C' | 'I';
 
 /**
  * Cure outcome, decided upstream in SQL. The scorer does not re-derive it,

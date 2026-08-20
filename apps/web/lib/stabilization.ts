@@ -18,6 +18,10 @@ export async function rentStabilization(
   unitCountRes: number | null,
   buildingClass: string | null,
 ): Promise<RentStabilization | null> {
+  // Never present "41 of 30 apartments". PLUTO's residential unit count is
+  // contradicted by the city's own stabilized count for about 4% of buildings,
+  // so the denominator is only shown when it is at least as large as the
+  // numerator. See db/migrations/015.
   const [r] = await query<{
     counts: Record<string, number>;
     latest_year: number | null; latest_units: number | null;
@@ -43,6 +47,9 @@ export async function rentStabilization(
 
   let status: RentStabilization['status'];
 
+  const denominatorIsSound =
+    unitCountRes !== null && latestUnits !== null && unitCountRes >= latestUnits;
+
   if (latestUnits !== null && latestUnits > 0) {
     // A recorded figure from the city's own tax bill. Not an inference.
     status = 'registered';
@@ -51,7 +58,7 @@ export async function rentStabilization(
       text:
         `The city's ${latestYear} tax bill for this building recorded ` +
         `${latestUnits} rent-stabilized apartment${latestUnits === 1 ? '' : 's'}` +
-        (unitCountRes ? ` out of ${unitCountRes}.` : '.'),
+        (denominatorIsSound ? ` out of ${unitCountRes}.` : '.'),
     });
   } else if (r && latestUnits === 0) {
     status = 'none_recorded';
@@ -126,7 +133,7 @@ export async function rentStabilization(
     status,
     latestUnits,
     latestYear,
-    totalUnits: unitCountRes,
+    totalUnits: denominatorIsSound ? unitCountRes : null,
     peakUnits: peak,
     declineSincePeak,
     sourceUrl: r?.latest_source_url ?? null,

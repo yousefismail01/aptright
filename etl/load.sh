@@ -3,6 +3,7 @@
 # download.sh (see its header for why nycdb's own downloader is not used).
 set -euo pipefail
 cd "$(dirname "$0")"
+[ -f ./nycdb.env ] || { echo "etl/nycdb.env missing -- cp etl/nycdb.env.example etl/nycdb.env" >&2; exit 1; }
 set -a; . ./nycdb.env; set +a
 . ./manifest.sh
 

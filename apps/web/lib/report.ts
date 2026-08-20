@@ -44,6 +44,8 @@ interface MetricsRow {
   building_count_on_lot: number | null;
   unit_count_res: number | null;
   unit_count_total: number | null;
+  unit_count_effective: number | null;
+  unit_count_corrected: boolean;
   year_built: number | null;
   building_class: string | null;
   num_floors: string | null;
@@ -85,30 +87,28 @@ export async function buildReport(req: ReportRequest): Promise<Report> {
   const cached = await cacheGet<Report>(key);
   if (cached) return cached;
 
-  const [metricsRow] = await query<MetricsRow>(
-    `SELECT * FROM aptscore.building_metrics WHERE bbl = $1`,
-    [bbl],
-  );
-  const violationRows = await query<ViolationRow>(
-    `SELECT violationid, buildingid, violation_class, category, outcome, status,
+  // Issued together, not one after another. These five queries do not depend on
+  // each other, and each round trip to a managed database costs far more than
+  // the query itself -- awaiting them in sequence spent most of the request
+  // waiting rather than working.
+  const [metricsRows, violationRows, sources, landlord, location] = await Promise.all([
+    query<MetricsRow>(`SELECT * FROM aptscore.building_metrics WHERE bbl = $1`, [bbl]),
+    query<ViolationRow>(
+      `SELECT violationid, buildingid, violation_class, category, outcome, status,
               description, issued_date, deadline, apartment, rentimpairing
        FROM aptscore.violation_scored
        WHERE bbl = $1
        ORDER BY issued_date DESC NULLS LAST
        LIMIT ${VIOLATION_LIMIT}`,
-    [bbl],
-  );
-  const sources = await loadSources();
-
-  // Independent of the violation data: a building we have no HPD records for
-  // still has trains and parks near it, and that is genuinely useful.
-  const landlord = await landlordPortfolio(bbl).catch(() => null);
-
-
-  const location = await nearbyLocation(
-    req.suggestion.lat,
-    req.suggestion.lon,
-  ).catch(() => null);
+      [bbl],
+    ),
+    loadSources(),
+    landlordPortfolio(bbl).catch(() => null),
+    // Independent of the violation data: a building we hold no HPD records for
+    // still has trains and parks near it, and that is genuinely useful.
+    nearbyLocation(req.suggestion.lat, req.suggestion.lon).catch(() => null),
+  ]);
+  const metricsRow = metricsRows[0];
 
   const notices: DataQualityNotice[] = [];
   const metrics = metricsRow ? toMetrics(metricsRow, notices) : null;
@@ -192,7 +192,11 @@ export async function buildReport(req: ReportRequest): Promise<Report> {
         {
           metrics: {
             bbl,
-            unitCount: metrics.unitCountRes,
+            // The corrected count, not PLUTO's raw one. Dividing by a wrong
+            // denominator does not fail loudly, it fails confidently: one
+            // building's 60 violations over 1,169 apartments were being scored
+            // as 60 over 3. See db/migrations/015.
+            unitCount: metrics.unitCountEffective,
             inHpdRegistration: metrics.inHpdRegistration,
             inPluto: metrics.inPluto,
           },
@@ -289,7 +293,16 @@ function toMetrics(r: MetricsRow, notices: DataQualityNotice[]): BuildingMetrics
         "unit count, year built, or building class for it.",
     });
   }
-  if (r.unit_count_res === null || r.unit_count_res === 0) {
+  if (r.unit_count_corrected) {
+    notices.push({
+      code: 'UNIT_COUNT_CORRECTED', severity: 'info',
+      message:
+        `City tax records list ${r.unit_count_effective} rent-stabilized apartments here, more ` +
+        `than the ${r.unit_count_res} the tax-lot file records in total. We use the larger ` +
+        `figure, since a building cannot hold more regulated apartments than apartments.`,
+    });
+  }
+  if (r.unit_count_effective === null || r.unit_count_effective === 0) {
     notices.push({
       code: "UNIT_COUNT_UNKNOWN",
       severity: "warning",
@@ -330,6 +343,8 @@ function toMetrics(r: MetricsRow, notices: DataQualityNotice[]): BuildingMetrics
     buildingCountOnLot: r.building_count_on_lot,
     unitCountRes: r.unit_count_res,
     unitCountTotal: r.unit_count_total,
+    unitCountEffective: r.unit_count_effective,
+    unitCountCorrected: Boolean(r.unit_count_corrected),
     yearBuilt: r.year_built,
     buildingClass: r.building_class,
     numFloors: r.num_floors === null ? null : Number(r.num_floors),

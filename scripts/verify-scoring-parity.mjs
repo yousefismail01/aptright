@@ -24,9 +24,9 @@ const asOf = new Date().toISOString().slice(0, 10);
 const effectiveYears = SCORING_CONFIG.recencyHalfLifeYears / Math.LN2;
 
 const { rows: sample } = await pool.query(`
-  SELECT bbl, unit_count_res, weighted_load
+  SELECT bbl, unit_count_effective, weighted_load
   FROM aptscore.building_metrics
-  WHERE weighted_load IS NOT NULL AND unit_count_res > 0 AND total_violations_3yr > 0
+  WHERE weighted_load IS NOT NULL AND unit_count_effective > 0 AND total_violations_3yr > 0
   ORDER BY random() LIMIT 40`);
 
 let worst = 0;
@@ -48,7 +48,8 @@ for (const b of sample) {
     description: '',
   }, asOf), 0);
 
-  const units = Math.max(b.unit_count_res, SCORING_CONFIG.minUnitsForNormalization);
+  // Must match what the API feeds the scorer: the corrected count.
+  const units = Math.max(b.unit_count_effective, SCORING_CONFIG.minUnitsForNormalization);
   const ts = total / units / effectiveYears;
   const sql = Number(b.weighted_load);
   const drift = Math.abs(ts - sql) / Math.max(ts, sql, 0.001);

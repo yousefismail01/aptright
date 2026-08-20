@@ -209,3 +209,47 @@ describe('category weighting beyond the pest trap', () => {
     expect(categories).toContain('administrative');
   });
 });
+
+describe('unmodelled values never void a score', () => {
+  // HPD publishes a fourth hazard class, I, on 9.8% of the corpus. Before it
+  // was modelled, classMult['I'] was undefined, the weight became NaN, and the
+  // NaN propagated through the sum into the score -- so the building came back
+  // unscored with nothing to indicate that anything had gone wrong. The city's
+  // data can introduce a value we have not seen at any time; it must degrade,
+  // not detonate.
+  it('gives Class I a real weight', () => {
+    expect(violationWeight(v({ violationClass: 'I' }), ASOF)).toBeGreaterThan(0);
+  });
+
+  it('never returns NaN for an unknown class, category or outcome', () => {
+    const odd = [
+      { violationClass: 'Z' as never },
+      { category: 'not-a-category' as never },
+      { outcome: 'not-an-outcome' as never },
+    ];
+    for (const o of odd) {
+      const w = violationWeight(v(o), ASOF);
+      expect(Number.isFinite(w)).toBe(true);
+      expect(w).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('still scores a building containing an unmodelled violation', () => {
+    const r = scoreBuilding(
+      input([
+        v({ violationId: 1, category: 'heat', violationClass: 'C', outcome: 'open' }),
+        v({ violationId: 2, violationClass: 'I' }),
+        v({ violationId: 3, violationClass: 'Z' as never }),
+      ]),
+      WEIGHTS,
+    );
+    expect(Number.isFinite(r.subScores.buildingCondition.value!)).toBe(true);
+    expect(r.composite).not.toBeNull();
+  });
+
+  it('has a class multiplier for every class the classifier can emit', () => {
+    for (const c of ['A', 'B', 'C', 'I'] as const) {
+      expect(Number.isFinite(SCORING_CONFIG.classMult[c])).toBe(true);
+    }
+  });
+});

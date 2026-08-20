@@ -24,12 +24,20 @@ export function violationWeight(
   const age = ageInYears(v.issuedDate, asOf);
   if (Number.isNaN(age)) return 0;
   const recency = Math.pow(0.5, age / config.recencyHalfLifeYears);
-  return (
-    config.base[v.category] *
-    config.classMult[v.violationClass] *
-    recency *
-    config.statusMult[v.outcome]
-  );
+
+  // Unknown categories, classes and outcomes fall back to a neutral weight
+  // rather than producing undefined. A single unmodelled value used to turn the
+  // multiplication into NaN, which then propagated through the sum, the load
+  // and the score -- so the building came back unscored with no indication that
+  // anything had gone wrong. Failing to a defensible number and staying
+  // scoreable is the right trade; the corpus is the city's, and it can add a
+  // value we have never seen at any time.
+  const base = config.base[v.category] ?? config.base.other;
+  const classMult = config.classMult[v.violationClass] ?? 1;
+  const statusMult = config.statusMult[v.outcome] ?? 1;
+
+  const weight = base * classMult * recency * statusMult;
+  return Number.isFinite(weight) ? weight : 0;
 }
 
 function buildingCondition(

@@ -46,8 +46,22 @@ export const SCORING_CONFIG = {
     administrative: 1,  // paperwork and signage; says nothing about habitability
   } satisfies Record<ViolationCategory, number>,
 
-  /** HPD hazard class. A: non-hazardous, B: hazardous, C: immediately hazardous. */
-  classMult: { A: 1.0, B: 2.5, C: 4.0 } satisfies Record<ViolationClass, number>,
+  /**
+   * HPD hazard class. A: non-hazardous, B: hazardous, C: immediately hazardous.
+   *
+   * `I` is HPD's fourth class, shown on HPD Online next to the other three and
+   * covering 9.8% of the corpus. It is used for things as trivial as a missing
+   * registration statement and as grave as an order vacating the apartments,
+   * so the class itself carries almost no severity information -- the category
+   * weight is what separates those cases, exactly as it does for pests. Hence
+   * a neutral 1.0: present in the model, deciding nothing on its own.
+   *
+   * Its real purpose here is to exist at all. Before it did,
+   * classMult['I'] was undefined, every arithmetic operation downstream
+   * produced NaN, and one such violation silently voided a building's entire
+   * score.
+   */
+  classMult: { A: 1.0, B: 2.5, C: 4.0, I: 1.0 } satisfies Record<ViolationClass, number>,
 
   /**
    * An open violation counts triple: it is a present-tense condition the

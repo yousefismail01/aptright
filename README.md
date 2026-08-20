@@ -111,6 +111,20 @@ to file paperwork, and the record cannot tell you which. `packages/scoring` has
 a regression test that fails if anyone collapses this back to a class-only
 model.
 
+## Data integrity checks
+
+Two scripts guard the numbers, and both run as part of `make etl-refresh`:
+
+- `scripts/verify-scoring-parity.mjs` recomputes weighted load in both SQL and
+  TypeScript over real buildings and fails if they disagree by more than 1%.
+  The percentile is produced in SQL and the score beside it in TypeScript; if
+  those drift the page contradicts itself and nothing else would notice.
+- `aptscore.reconcile_dataset_versions()` restates the sources panel from what
+  the database actually holds.
+
+Both have caught real regressions. The parity check failed the moment the
+scorer switched to a corrected unit count, which is exactly its job.
+
 ## Known limits
 
 - **`nta` covers 222,465 of 859,124 buildings.** It comes from violation
@@ -118,6 +132,13 @@ model.
   has no neighborhood. Harmless for percentile scoring — those buildings score
   at the top regardless — but it is not a general-purpose geography column.
 - **7.4% of violations classify as `other`**, a long tail of distinct citations.
+- **PLUTO's apartment count is wrong for about 4% of buildings** — the city's
+  own tax records list more rent-stabilized apartments than PLUTO lists
+  apartments. Where that happens we use the larger figure and say so on the
+  report; see `db/migrations/015`.
+- **Class I violations are 9.8% of the corpus** and every one predates 2012, so
+  the ten-year scoring window excludes them all. They are modelled anyway:
+  an unmodelled class produced `NaN` and voided a whole building's score.
 - **Rate limiting is in-process.** 60 req/min per IP, held in memory. It does
   not survive a restart or span instances; move it to Redis before running more
   than one replica.

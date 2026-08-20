@@ -42,7 +42,7 @@ export function RentStabilization({ stab }: { stab: Stab }) {
       {status === 'registered' && latestUnits !== null && (
         <p className="mt-4 text-[1.05rem] leading-relaxed">
           <strong className="font-display text-3xl text-good">{latestUnits}</strong>{' '}
-          {totalUnits ? (
+          {totalUnits && totalUnits >= (latestUnits ?? 0) ? (
             <>of this building&rsquo;s {totalUnits} apartments were listed as rent stabilized on
               its {latestYear} tax bill.</>
           ) : (

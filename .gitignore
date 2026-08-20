@@ -8,3 +8,6 @@ etl/data/
 etl/.venv/
 .DS_Store
 .vercel
+
+# Machine-specific ETL connection settings; see nycdb.env.example
+etl/nycdb.env

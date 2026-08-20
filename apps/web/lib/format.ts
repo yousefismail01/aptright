@@ -1,9 +1,13 @@
 import type { Report } from '@aptscore/contracts';
 
-export const CLASS_LABEL: Record<'A' | 'B' | 'C', string> = {
+export const CLASS_LABEL: Record<string, string> = {
   A: 'Class A — non-hazardous (90 days to correct)',
   B: 'Class B — hazardous (30 days to correct)',
   C: 'Class C — immediately hazardous (21 days to correct)',
+  // HPD's fourth class, shown on HPD Online beside the others. It covers both
+  // administrative failures and vacate orders, so it carries little severity
+  // meaning on its own.
+  I: 'Class I — information (severity depends on the violation itself)',
 };
 
 export const CATEGORY_LABEL: Record<string, string> = {

@@ -32,17 +32,24 @@ BEGIN
     SELECT
       v.bbl,
       SUM(
-        cw.weight
-        * cm.mult
+        COALESCE(cw.weight, (SELECT weight FROM aptscore.scoring_category_weight
+                              WHERE category = 'other'))
+        * COALESCE(cm.mult, 1)
         -- date minus date yields an integer number of days in Postgres, not
         -- an interval, so age is computed directly in days.
         * power(0.5, ((p_as_of - v.issued_date)::numeric / 365.2425) / half_life)
-        * sm.mult
+        * COALESCE(sm.mult, 1)
       ) AS total_weight
     FROM aptscore.violation_scored v
-    JOIN aptscore.scoring_category_weight cw ON cw.category = v.category
-    JOIN aptscore.scoring_class_mult      cm ON cm.violation_class = v.violation_class
-    JOIN aptscore.scoring_status_mult     sm ON sm.outcome = v.outcome
+    -- LEFT JOIN with fallbacks, not INNER JOIN. An inner join silently DROPS
+    -- any violation whose class, category or outcome is not in the weight
+    -- tables, so a value the city adds later would quietly stop counting
+    -- towards the score while everything appeared to work. HPD's Class I --
+    -- 9.8% of the corpus -- was being dropped exactly this way. Mirrors the
+    -- fallbacks in packages/scoring.
+    LEFT JOIN aptscore.scoring_category_weight cw ON cw.category = v.category
+    LEFT JOIN aptscore.scoring_class_mult      cm ON cm.violation_class = v.violation_class
+    LEFT JOIN aptscore.scoring_status_mult     sm ON sm.outcome = v.outcome
     WHERE v.issued_date IS NOT NULL
       AND v.issued_date >= p_as_of - (lookback || ' years')::interval
     GROUP BY v.bbl
@@ -50,13 +57,16 @@ BEGIN
   UPDATE aptscore.building_metrics bm
      -- power() returns double precision, so the sum is cast back to numeric
      -- before rounding; round(double, int) does not exist in Postgres.
+     -- unit_count_effective, not unit_count_res: PLUTO's figure is wrong for
+     -- 561 buildings and a wrong denominator produces a confidently wrong
+     -- score. See db/migrations/015.
      SET weighted_load = ROUND(
            (COALESCE(l.total_weight, 0)
-            / GREATEST(bm.unit_count_res, min_units)
+            / GREATEST(bm.unit_count_effective, min_units)
             / (half_life / ln(2)))::numeric, 3)
     FROM (SELECT bbl, total_weight FROM loads) l
    WHERE bm.bbl = l.bbl
-     AND bm.unit_count_res IS NOT NULL AND bm.unit_count_res > 0;
+     AND bm.unit_count_effective IS NOT NULL AND bm.unit_count_effective > 0;
 
   GET DIAGNOSTICS n = ROW_COUNT;
 
@@ -66,7 +76,7 @@ BEGIN
   UPDATE aptscore.building_metrics
      SET weighted_load = 0
    WHERE weighted_load IS NULL
-     AND unit_count_res IS NOT NULL AND unit_count_res > 0;
+     AND unit_count_effective IS NOT NULL AND unit_count_effective > 0;
 
   RETURN n;
 END;
@@ -98,7 +108,7 @@ BEGIN
     FROM aptscore.building_metrics
     WHERE nta IS NOT NULL
       AND weighted_load IS NOT NULL
-      AND unit_count_res >= 3
+      AND unit_count_effective >= 3
   )
   UPDATE aptscore.building_metrics bm
      SET worse_than_pct_nta = CASE WHEN r.sample >= p_min_sample THEN r.pct END,

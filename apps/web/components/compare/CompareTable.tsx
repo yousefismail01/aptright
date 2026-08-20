@@ -89,7 +89,9 @@ export function CompareTable({
             {STAB_LABEL[s.status]}
             {s.latestUnits !== null && s.latestUnits > 0 && (
               <span className="block text-xs text-ink-faint">
-                {s.latestUnits} of {s.totalUnits ?? '?'} in {s.latestYear}
+                {s.totalUnits && s.totalUnits >= s.latestUnits
+                  ? `${s.latestUnits} of ${s.totalUnits} in ${s.latestYear}`
+                  : `${s.latestUnits} recorded in ${s.latestYear}`}
               </span>
             )}
           </>

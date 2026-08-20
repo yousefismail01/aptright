@@ -35,7 +35,7 @@ export async function landlordPortfolio(bbl: string): Promise<LandlordPortfolio 
   }>(
     `SELECT bbl, address,
             (open_violations_b + open_violations_c) AS open_hazardous,
-            unit_count_res, worse_than_pct_nta
+            unit_count_effective AS unit_count_res, worse_than_pct_nta
        FROM aptscore.building_metrics
       WHERE portfolio_id = $1 AND bbl <> $2
       ORDER BY weighted_load DESC NULLS LAST

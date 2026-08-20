@@ -53,6 +53,7 @@ export const DataQualityCode = z.enum([
   'UNIT_NOT_MATCHED',           // a unit was supplied but matched no violation record
   'STALE_DATA',                 // underlying dataset older than the freshness budget
   'PARTIAL_COVERAGE',           // this deployment carries a subset of the city
+  'UNIT_COUNT_CORRECTED',       // PLUTO's apartment count was contradicted and replaced
 ]);
 export type DataQualityCode = z.infer<typeof DataQualityCode>;
 
@@ -105,6 +106,13 @@ export const BuildingMetrics = z.object({
   buildingCountOnLot: z.number().nullable(),
   unitCountRes: z.number().nullable(),
   unitCountTotal: z.number().nullable(),
+  /**
+   * The apartment count every per-unit figure is divided by. Equals
+   * unitCountRes unless PLUTO's figure was contradicted by the city's own
+   * stabilized-unit count, in which case the larger is used. See migration 015.
+   */
+  unitCountEffective: z.number().nullable(),
+  unitCountCorrected: z.boolean(),
   yearBuilt: z.number().nullable(),
   buildingClass: z.string().nullable(),
   numFloors: z.number().nullable(),

@@ -26,7 +26,7 @@ export function VerdictCard({ report }: { report: Report }) {
   const m = report.metrics;
 
   const facts = [
-    m?.unitCountRes ? `${m.unitCountRes} apartments` : null,
+    m?.unitCountEffective ? `${m.unitCountEffective} apartments` : null,
     m?.yearBuilt ? `built ${m.yearBuilt}` : null,
     m?.numFloors ? `${Math.round(m.numFloors)} floors` : null,
   ].filter(Boolean);
