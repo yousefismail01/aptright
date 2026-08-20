@@ -86,9 +86,9 @@ export function RentStabilization({ stab }: { stab: Stab }) {
       {/* The single most important sentence on this card. */}
       <div className="mt-5 rounded-sm border border-dashed border-rule p-4">
         <p className="text-sm leading-relaxed text-ink-soft">
-          <strong className="text-ink">This is the building, not an apartment.</strong>{' '}
-          Buildings hold stabilized and market-rate units side by side, and a unit&rsquo;s status
-          depends on its own rent history. Only the state can tell you — free.
+          <strong className="text-ink">This describes the building, not one apartment.</strong>{' '}
+          Buildings hold stabilized and market rate units side by side, and a unit&rsquo;s status
+          comes down to its own rent history. Only the state can answer that, and it does so free.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <a

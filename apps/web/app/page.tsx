@@ -37,9 +37,9 @@ export default function Home() {
             className="mt-6 max-w-measure text-lg leading-relaxed text-ink-soft rise"
             style={{ animationDelay: '80ms' }}
           >
-            Every New York apartment has a paper trail — violations, complaints, how quickly the
-            owner actually fixes things. It is all public, and almost nobody reads it before
-            signing a lease. Type an address and we will.
+            Every apartment in this city has a paper trail. Violations, repairs, whether the
+            rent is regulated. All of it public, and almost nobody reads it before signing.
+            Type an address and we will.
           </p>
 
           <div className="mt-9 max-w-2xl rise" style={{ animationDelay: '120ms' }}>
@@ -47,7 +47,7 @@ export default function Home() {
           </div>
 
           <p className="mt-6 text-sm text-ink-faint rise" style={{ animationDelay: '160ms' }}>
-            Free. Try{' '}
+            Free, no sign up. Try{' '}
             <Link
               href="/report?bbl=1020780011&label=543+WEST+146+STREET%2C+New+York%2C+NY%2C+USA&lat=40.826817&lon=-73.948861&bin=1061959"
               className="underline decoration-rule underline-offset-4 hover:text-ink"
@@ -69,19 +69,19 @@ export default function Home() {
             {
               n: '01',
               title: 'Whether it is falling apart',
-              body: 'Open violations, weighted by severity and how recent. Lead paint counts for more than a scuffed wall.',
+              body: 'Open violations, weighted by how serious and how recent they are. Lead paint counts for a lot more than a scuffed wall.',
               foot: 'HPD Housing Maintenance Code violations',
             },
             {
               n: '02',
               title: 'Whether anyone fixes it',
-              body: 'How often the owner fixes things before the city’s deadline. Same violation count, very different buildings.',
+              body: 'How often this owner fixes things before the city’s deadline. Two buildings can have the same violation count and be nothing alike.',
               foot: 'Correction deadlines, Classes A / B / C',
             },
             {
               n: '03',
               title: 'How you would actually get around',
-              body: 'Which trains, how far, and the parks nearby — measured from the door, not the neighbourhood.',
+              body: 'Which trains, how far to each one, and the parks within walking distance. Measured from the door, not the neighborhood.',
               foot: 'MTA station entrances · NYC Parks',
             },
           ].map((c) => (
@@ -110,8 +110,8 @@ export default function Home() {
                 We don’t rate landlords.
               </h2>
               <p className="mt-5 max-w-measure leading-relaxed text-ink-soft">
-                Every figure comes from the city&rsquo;s files, dated and linked. Where the record
-                is thin, we say so.
+                Every number here comes from the city&rsquo;s own files, dated and linked back to
+                the source. Where the record is thin, we tell you.
               </p>
               <Link
                 href="/how-it-works"
@@ -125,11 +125,11 @@ export default function Home() {
             <ul className="space-y-4">
               {[
                 ['No records is not a clean record.',
-                 'We say “not found”, and refuse to score it.'],
+                 'We say so plainly, and refuse to put a number on it.'],
                 ['A repair rate from three violations is hidden.',
                  'Too small a sample to publish about a named business.'],
                 ['Withdrawn violations don’t count.',
-                 'The city dismisses 29% of what it issues. That’s not a repair, and not a black mark.'],
+                 'The city throws out 29% of what it issues. That is not a repair, and not a black mark either.'],
                 ['Every number links to its source.',
                  'You shouldn’t have to take our word for it.'],
               ].map(([head, sub]) => (
@@ -150,7 +150,7 @@ export default function Home() {
       <section className="mx-auto max-w-5xl px-5 py-20 text-center">
         <h2 className="font-display text-3xl md:text-4xl">Looking at a place this week?</h2>
         <p className="mx-auto mt-4 max-w-measure text-ink-soft">
-          Fifteen seconds, on a lease you&rsquo;ll sign for a year.
+          Fifteen seconds now, on a lease you will live with for a year.
         </p>
         <div className="mx-auto mt-8 max-w-xl text-left">
           <SearchBox />

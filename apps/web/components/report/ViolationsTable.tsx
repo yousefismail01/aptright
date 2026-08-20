@@ -73,7 +73,7 @@ export function ViolationsTable({
       {totalOnFile !== undefined && totalOnFile > violations.length && (
         <p className="border-b border-rule bg-paper-sunk/50 px-6 py-2.5 text-xs text-ink-soft">
           Showing the {violations.length.toLocaleString()} most recent of{' '}
-          {totalOnFile.toLocaleString()} on file. Older records are on{' '}
+          {totalOnFile.toLocaleString()} on file. Older ones live on{' '}
           <a
             href="https://hpdonline.nyc.gov"
             target="_blank"
@@ -87,7 +87,7 @@ export function ViolationsTable({
 
       {filtered.length === 0 ? (
         <p className="px-6 py-6 text-sm text-ink-soft">
-          {openOnly ? 'None of the violations on file are still open.' : emptyMessage}
+          {openOnly ? 'Nothing on file is still open.' : emptyMessage}
         </p>
       ) : (
         <>
@@ -108,7 +108,7 @@ export function ViolationsTable({
                 {rows.map((v) => (
                   <tr key={v.violationId} className="align-top">
                     <td className="whitespace-nowrap px-6 py-3 font-mono text-xs text-ink-soft">
-                      {v.issuedDate || '—'}
+                      {v.issuedDate || 'no date'}
                     </td>
                     <td className="px-6 py-3">
                       <span
@@ -170,7 +170,7 @@ export function ViolationsTable({
                 ← Newer
               </button>
               <span className="font-mono text-xs text-ink-faint" aria-live="polite">
-                {(current * PAGE_SIZE + 1).toLocaleString()}–
+                {(current * PAGE_SIZE + 1).toLocaleString()} to{' '}
                 {Math.min((current + 1) * PAGE_SIZE, filtered.length).toLocaleString()}
                 {' of '}{filtered.length.toLocaleString()}
               </span>

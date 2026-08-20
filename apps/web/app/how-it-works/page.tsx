@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { SearchBox } from '../../components/SearchBox';
 
 export const metadata: Metadata = {
-  title: 'How AptRight works — methodology and sources',
+  title: 'How AptRight works | Methodology and sources',
   description:
     'How the building condition score is calculated, which city datasets it uses, '
     + 'and what AptRight deliberately does not claim.',
@@ -32,71 +32,72 @@ export default function HowItWorks() {
         className="mt-5 max-w-measure text-lg leading-relaxed text-ink-soft rise"
         style={{ animationDelay: '80ms' }}
       >
-        Every figure comes from a public city record and links back to it. Here&rsquo;s how those
-        records become a number — and what that number doesn&rsquo;t mean.
+        Every figure comes from a public city record and links back to it. Here is how those
+        records turn into a number, and just as importantly, what that number does not mean.
       </p>
 
       <Section id="address" eyebrow="Step one" title="Finding the right building">
         <p>
           You pick from a list rather than typing freely. Each suggestion carries a{' '}
-          <strong className="text-ink">BBL</strong> — the Borough-Block-Lot number identifying a tax
-          lot — and every record is keyed to it.
+          <strong className="text-ink">BBL</strong>, the Borough Block Lot number that identifies a
+          tax lot, and every record we pull is keyed to it.
         </p>
         <p>
           The worst thing this could do is confidently report on the wrong building. So we never
-          guess at an address, and never accept one the city can&rsquo;t confirm.
+          guess at an address, and never accept one the city cannot confirm.
         </p>
       </Section>
 
       <Section id="scoring" eyebrow="Step two" title="Weighing the violations">
         <p>
-          Violations come in three classes: A (non-hazardous, 90 days to fix), B (hazardous, 30) and
-          C (immediately hazardous, 21). Counting them isn&rsquo;t enough.
+          Violations come in three classes. A is non hazardous with 90 days to fix, B is hazardous
+          with 30, and C is immediately hazardous with 21. Counting them is not enough.
         </p>
         <p>
-          <strong className="text-ink">Class alone misleads.</strong> Under Local Law 55 every pest
-          violation is automatically Class C — the same as no heat in January. Score by class and one
-          mouse outranks a winter without heating. So each violation is weighted by what it is:
-          lead and heat at the top, paperwork at the bottom.
+          <strong className="text-ink">Class alone misleads.</strong> Under Local Law 55 every
+          pest violation is automatically Class C, the same class as no heat in January. Score by
+          class and a single mouse outranks a winter without heating. So we weight each violation by
+          what it actually is. Lead and heat sit at the top, paperwork at the bottom.
         </p>
         <p>
           <strong className="text-ink">Age matters.</strong> Weight halves every two years, and
-          anything still open counts triple — it&rsquo;s a condition you&rsquo;d move into.
+          anything still open counts triple, because that is a condition you would be moving into.
         </p>
         <p>
-          The total is divided by apartment count, so a 200-unit building isn&rsquo;t punished for
-          being large.
+          We divide the total by the number of apartments, so a 200 unit building is not punished
+          for being large.
         </p>
       </Section>
 
       <Section id="cure" eyebrow="The number we would look at" title="Whether anyone actually fixes things">
         <p>
-          A violation means an inspector showed up. The repair rate means someone did something —
-          the share fixed before the city&rsquo;s deadline. Two buildings with forty violations each
-          are very different places to live if one fixes 90% on time and the other 9%.
+          A violation means an inspector showed up. The repair rate means somebody actually did
+          something about it, the share fixed before the city&rsquo;s deadline. Two buildings with
+          forty violations each are very different places to live if one fixes 90% on time and the
+          other fixes 9%.
         </p>
         <p>
-          Below ten assessable violations we say so rather than publish a percentage about a named
-          business from a handful of records.
+          Below ten assessable violations we say so, rather than publish a percentage about a
+          named business off a handful of records.
         </p>
       </Section>
 
       <Section id="stabilization" eyebrow="Rent regulation" title="What we can and cannot tell you about stabilization">
         <p>
           No public list says which apartments are stabilized. But the Department of Finance prints
-          the count on each building&rsquo;s annual tax bill, and those figures are public with a
-          link to every source document.
+          the count on every building&rsquo;s annual tax bill, and those figures are public, with a
+          link to each source document.
         </p>
         <p>
-          So where we have it we report a fact — <em>&ldquo;the 2024 tax bill recorded 41 of
-          43&rdquo;</em> — and show how it&rsquo;s moved since 2018, because a falling count is what
-          deregulation looks like. Where we don&rsquo;t, we infer from age and size and label it as
-          an inference.
+          So where we have it, we report a fact. <em>The 2024 tax bill recorded 41 of 43.</em> We
+          also show how that number has moved since 2018, because a falling count is what
+          deregulation looks like in the record. Where we have no bill, we infer from the
+          building&rsquo;s age and size, and we label it as an inference.
         </p>
         <p>
           <strong className="text-ink">None of this tells you about one apartment.</strong>{' '}
-          Buildings hold stabilized and market-rate units side by side. Only New York State can
-          answer for a specific unit — free, and every report links you there.
+          Buildings hold stabilized and market rate units side by side. Only New York State can
+          answer for a specific unit, it does that free, and every report links you straight there.
         </p>
       </Section>
 
@@ -104,15 +105,15 @@ export default function HowItWorks() {
         <ul className="space-y-3">
           {[
             ['Not a verdict on a landlord.',
-             'We publish what the record says, with its date. We don’t characterise anyone.'],
+             'We publish what the record says, with its date. We do not characterize anyone.'],
             ['A missing building isn’t a good building.',
-             'No HPD record reads as “not found”, never as clean.'],
+             'No HPD record reads as “not found”, never as a clean bill of health.'],
             ['Dismissed violations don’t count.',
              'The city withdraws ~29% of what it issues. Not a repair, not a black mark.'],
             ['Walk times are estimates.',
-             'Straight-line distance plus a grid allowance. Fine for comparing; not a routing engine.'],
+             'Straight line distance plus an allowance for the street grid. Fine for comparing places, not a routing engine.'],
             ['Not legal advice, and records can be wrong.',
-             'Check HPD Online before deciding. Every row links straight there.'],
+             'Check HPD Online before you decide. Every row links straight there.'],
           ].map(([h, s]) => (
             <li key={h} className="rounded-sm border border-rule bg-paper-raised p-4">
               <p className="font-medium text-ink">{h}</p>
@@ -128,7 +129,7 @@ export default function HowItWorks() {
           {[
             ['HPD violations', 'Every housing maintenance violation, its class, and whether it was corrected on time.', 'https://data.cityofnewyork.us/Housing-Development/Housing-Maintenance-Code-Violations/wvxf-dwi5'],
             ['HPD registrations & contacts', 'Who the city has on file as the owner or managing agent.', 'https://data.cityofnewyork.us/Housing-Development/Registration-Contacts/feu5-w2e2'],
-            ['PLUTO', 'Apartment counts, year built, floors — the denominator for everything per-unit.', 'https://data.cityofnewyork.us/City-Government/Primary-Land-Use-Tax-Lot-Output-PLUTO-/64uk-42ks'],
+            ['PLUTO', 'Apartment counts, year built, floors. The denominator behind every per unit figure.', 'https://data.cityofnewyork.us/City-Government/Primary-Land-Use-Tax-Lot-Output-PLUTO-/64uk-42ks'],
             ['Rent-stabilized unit counts', 'The number of stabilized apartments printed on each building\u2019s annual Department of Finance tax bill, extracted by JustFix with a link to every source document.', 'https://github.com/nycdb/nycdb'],
             ['MTA station entrances', 'Every subway entrance, and which trains serve it.', 'https://data.ny.gov/Transportation/MTA-Subway-Entrances-and-Exits/i9wp-a4ja'],
             ['NYC Parks properties', 'Park boundaries, used to measure distance to the nearest edge.', 'https://data.cityofnewyork.us/Recreation/Parks-Properties/enfh-gkve'],
@@ -147,7 +148,8 @@ export default function HowItWorks() {
           ))}
         </ul>
         <p className="text-sm">
-          Each report shows when the city last published each dataset, and warns when one goes stale.
+          Every report shows when the city last published each dataset, and warns you when one
+          goes stale.
         </p>
       </Section>
 
@@ -157,7 +159,7 @@ export default function HowItWorks() {
           <SearchBox />
         </div>
         <p className="mt-6 text-sm text-ink-faint">
-          Or go back to <Link href="/" className="underline decoration-rule underline-offset-4 hover:text-ink">the front page</Link>.
+          Or head back to <Link href="/" className="underline decoration-rule underline-offset-4 hover:text-ink">the front page</Link>.
         </p>
       </div>
     </main>

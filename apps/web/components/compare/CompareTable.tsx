@@ -47,10 +47,10 @@ export function CompareTable({
       better: 'higher',
     },
     {
-      label: 'Compared with the neighbourhood',
+      label: 'Compared with the neighborhood',
       value: (r) => {
         const p = r?.metrics?.worseThanPctNta;
-        if (p === null || p === undefined) return <span className="text-ink-faint">—</span>;
+        if (p === null || p === undefined) return <span className="text-ink-faint">too few nearby</span>;
         return (
           <>
             {p === 0 ? <strong className="text-good">lightest here</strong>
@@ -67,7 +67,7 @@ export function CompareTable({
       label: 'Open hazardous violations',
       value: (r) => {
         const m = r?.metrics;
-        if (!m) return <span className="text-ink-faint">—</span>;
+        if (!m) return <span className="text-ink-faint">no record</span>;
         const n = m.openViolationsB + m.openViolationsC;
         return <span className={n > 0 ? 'text-signal' : 'text-good'}>{n}</span>;
       },
@@ -75,7 +75,7 @@ export function CompareTable({
       better: 'lower',
     },
     {
-      label: 'Fixed by the deadline',
+      label: 'Fixed on time',
       value: (r) => {
         const c = r?.metrics?.cureRate;
         return c === null || c === undefined
@@ -89,7 +89,7 @@ export function CompareTable({
       label: 'Rent stabilization',
       value: (r) => {
         const s = r?.rentStabilization;
-        if (!s) return <span className="text-ink-faint">—</span>;
+        if (!s) return <span className="text-ink-faint">no record</span>;
         return (
           <>
             {STAB_LABEL[s.status]}
@@ -108,7 +108,7 @@ export function CompareTable({
       label: 'Nearest train',
       value: (r) => {
         const s = r?.location?.stations[0];
-        if (!s) return <span className="text-ink-faint">—</span>;
+        if (!s) return <span className="text-ink-faint">none within a walk</span>;
         return (
           <>
             {s.routes.join(' ')}
@@ -120,8 +120,8 @@ export function CompareTable({
       },
     },
     {
-      label: 'Lines within a walk',
-      value: (r) => r?.location ? r.location.linesNearby.length : <span className="text-ink-faint">—</span>,
+      label: 'Subway lines nearby',
+      value: (r) => r?.location ? r.location.linesNearby.length : <span className="text-ink-faint">none</span>,
       rank: (r) => r?.location?.linesNearby.length ?? null,
       better: 'higher',
     },
@@ -144,7 +144,7 @@ export function CompareTable({
     },
     {
       label: 'Built',
-      value: (r) => r?.metrics?.yearBuilt ?? <span className="text-ink-faint">—</span>,
+      value: (r) => r?.metrics?.yearBuilt ?? <span className="text-ink-faint">not on file</span>,
     },
   ];
 

@@ -31,9 +31,9 @@ export function ShareBar({ report }: { report: Report }) {
     <section className="rounded-sm border border-dashed border-rule p-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-sm font-medium">Deciding between a few places?</p>
+          <p className="text-sm font-medium">Weighing up a few places?</p>
           <p className="mt-0.5 text-sm text-ink-faint">
-            The link opens exactly what you&rsquo;re looking at.
+            This link opens exactly what you are looking at.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

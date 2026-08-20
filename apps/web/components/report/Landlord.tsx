@@ -37,7 +37,7 @@ export function Landlord({ landlord }: { landlord: LandlordPortfolio }) {
           { k: 'Buildings', v: buildingCount.toLocaleString(), tone: '' },
           {
             k: 'Apartments',
-            v: totalUnits ? totalUnits.toLocaleString() : '—',
+            v: totalUnits ? totalUnits.toLocaleString() : 'not on file',
             tone: '',
           },
           {
@@ -47,7 +47,7 @@ export function Landlord({ landlord }: { landlord: LandlordPortfolio }) {
           },
           {
             k: 'Fixed on time',
-            v: cureRate === null ? '—' : `${Math.round(cureRate * 100)}%`,
+            v: cureRate === null ? 'too few' : `${Math.round(cureRate * 100)}%`,
             tone: cureTone,
           },
         ].map((s) => (
@@ -93,10 +93,10 @@ export function Landlord({ landlord }: { landlord: LandlordPortfolio }) {
       )}
 
       <p className="mt-5 border-t border-rule pt-4 text-xs leading-relaxed text-ink-faint">
-        Grouped by the head officer named on each building&rsquo;s HPD registration — the person
-        the city requires every owner, including an LLC, to identify. Matched by name alone, so
-        same-named people merge and one person under two spellings splits. It shows who the filings
-        point to, not who holds title.
+        Grouped by the head officer named on each building&rsquo;s HPD registration. That is the
+        person the city makes every owner name, including an LLC. We match on that name alone, so
+        two people who share a name show up as one owner, and one person filed under two spellings
+        shows up as two. This is who the paperwork points to, not who holds title.
       </p>
     </section>
   );

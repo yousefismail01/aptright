@@ -9,13 +9,13 @@ export const metadata: Metadata = {
   // pointing it at a hostname that does not resolve means link previews load
   // no image at all. Switch to the apex once it resolves.
   metadataBase: new URL('https://www.aptright.com'),
-  title: 'AptRight — what the city knows about a NYC apartment',
+  title: 'AptRight | What the city knows about your next apartment',
   description:
-    'Enter a New York City address and see the housing records the city already holds: '
-    + 'open violations, how fast the landlord fixes things, and which trains are nearby.',
+    'See the housing records New York City already keeps on any address. Open violations, '
+    + 'how fast the landlord fixes things, and which trains are close by.',
   openGraph: {
     title: 'AptRight',
-    description: 'What the city knows about a NYC apartment, before you sign.',
+    description: 'See what the city knows about an apartment before you sign the lease.',
     type: 'website',
     url: 'https://www.aptright.com',
     siteName: 'AptRight',

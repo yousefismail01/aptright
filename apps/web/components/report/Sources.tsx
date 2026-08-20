@@ -6,7 +6,7 @@ export function Sources({ sources }: { sources: DatasetVersion[] }) {
     <section aria-labelledby="sources-heading" className="rounded-sm border border-rule bg-paper-raised p-6 shadow-card">
       <h2 id="sources-heading" className="font-display text-xl">Where this comes from</h2>
       {sources.length === 0 ? (
-        <p className="mt-2 text-sm text-ink-faint">No datasets are currently loaded.</p>
+        <p className="mt-2 text-sm text-ink-faint">Nothing loaded yet.</p>
       ) : (
         <ul className="mt-4 space-y-2.5 text-sm">
           {sources.map((s) => (
@@ -27,8 +27,9 @@ export function Sources({ sources }: { sources: DatasetVersion[] }) {
         </ul>
       )}
       <p className="mt-5 border-t border-rule pt-4 text-xs leading-relaxed text-ink-faint">
-        We report what public records say, with dates. Not an assessment of any landlord, and not
-        legal advice. Records can be incomplete — check HPD Online before deciding.
+        We report what public records say, with the date attached. This is not an assessment of
+        any landlord and it is not legal advice. Records can be incomplete or out of date, so
+        check HPD Online before you decide.
       </p>
     </section>
   );

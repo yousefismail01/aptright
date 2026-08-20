@@ -133,14 +133,14 @@ export function AddressAutocomplete({ onSelect, selected, size = 'default', auto
       <p className="mt-2 min-h-[1.25rem] text-sm text-ink-faint" aria-live="polite">
         {status === 'loading' && 'Searching the city address file…'}
         {status === 'error' &&
-          'The city’s address service is not responding, and we have nothing saved for this search.'}
+          'The city’s address service is down, and we have nothing saved for this search. Try again shortly.'}
         {status === 'idle' && selected && (
           <span className="font-mono text-xs">BBL {selected.bbl}</span>
         )}
         {status === 'idle' && !selected && stale &&
-          'The city’s address service is down — showing addresses looked up earlier.'}
+          'City address service is down. Showing addresses looked up earlier.'}
         {status === 'idle' && !selected && !stale &&
-          'Pick from the list. We only report on addresses the city can confirm.'}
+          'Pick one from the list. We only report on addresses the city can confirm.'}
       </p>
 
       {open && (
@@ -155,7 +155,7 @@ export function AddressAutocomplete({ onSelect, selected, size = 'default', auto
             <li className="px-4 py-3.5 text-sm text-ink-faint">
               {status === 'error'
                 ? 'Could not reach the address service.'
-                : 'No matching NYC address. Check the street name, and try adding the borough.'}
+                : 'No match in the city address file. Check the spelling, or add the borough.'}
             </li>
           )}
           {items.map((s, i) => (

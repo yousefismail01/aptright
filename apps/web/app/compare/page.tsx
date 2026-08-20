@@ -5,8 +5,8 @@ import { CompareView } from './CompareView';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Compare buildings — AptRight',
-  description: 'Put two to four New York City buildings side by side on the record.',
+  title: 'Compare buildings | AptRight',
+  description: 'Put up to four New York City buildings side by side and see how they differ.',
 };
 
 export default function ComparePage() {

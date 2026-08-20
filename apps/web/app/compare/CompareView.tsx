@@ -79,8 +79,8 @@ export function CompareView() {
       </h1>
       <p className="mt-4 max-w-measure leading-relaxed text-ink-soft rise"
          style={{ animationDelay: '80ms' }}>
-        Nobody rents the first place they see. Put up to {MAX_COMPARE} addresses next to each other
-        and the differences stop being abstract.
+        Nobody rents the first place they see. Put up to {MAX_COMPARE} addresses next to each
+        other and the differences stop being abstract.
       </p>
 
       {entries.length < MAX_COMPARE && (
@@ -91,8 +91,8 @@ export function CompareView() {
 
       {entries.length === 0 ? (
         <p className="mt-10 rounded-sm border border-dashed border-rule p-6 text-sm text-ink-soft">
-          Add an address above to start. You can also reach this page from any report — every
-          comparison is a link you can send to whoever you&rsquo;re deciding with.
+          Add an address above to start. You can get here from any report too, and every
+          comparison is a link you can send to whoever you are deciding with.
         </p>
       ) : (
         <div className="mt-10">
