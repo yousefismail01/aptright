@@ -13,6 +13,7 @@ import { cacheGet, cacheSet } from "./cache";
 import { nearbyLocation } from "./location";
 import { landlordPortfolio } from "./landlord";
 import { rentStabilization } from "./stabilization";
+import { benchmarksFor } from "./benchmarks";
 
 const CACHE_TTL_SECONDS = 60 * 60 * 24;
 /** Bound the per-request row count; the score decays old violations to nothing anyway. */
@@ -138,6 +139,14 @@ export async function buildReport(req: ReportRequest): Promise<Report> {
       ).catch(() => null)
     : null;
 
+  const benchmarks = metrics
+    ? await benchmarksFor(
+        metrics.unitCountEffective,
+        metrics.openViolationsB + metrics.openViolationsC,
+        metrics.cureRate,
+      ).catch(() => null)
+    : null;
+
   const all = violationRows.map((r) => toViolation(r));
   const unitViolations = unit ? all.filter((v) => matchesUnit(v.apartment, unit)) : [];
   if (unit && unitViolations.length === 0) {
@@ -251,6 +260,7 @@ export async function buildReport(req: ReportRequest): Promise<Report> {
     location,
     landlord,
     rentStabilization: stabilization,
+    benchmarks,
     dataQuality: notices,
     sources,
   };

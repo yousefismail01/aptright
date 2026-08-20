@@ -49,6 +49,20 @@ export function RedFlags({ report }: { report: Report }) {
           ))}
       </ul>
 
+      {/* The comparison, not the count. 109 means nothing on its own; 109
+          against a typical 3 is the whole story. */}
+      {report.benchmarks?.openHazardous && (
+        <p className="mt-4 text-[1.05rem] leading-snug">
+          A typical {report.benchmarks.sizeBucketLabel.replace(/^buildings /, 'building ')} has{' '}
+          <strong>{Math.round(report.benchmarks.openHazardous.median)}</strong>.
+          {report.benchmarks.openHazardous.worseThanPct !== null && (
+            <span className="text-ink-soft">
+              {' '}This one has more than {report.benchmarks.openHazardous.worseThanPct}% of them.
+            </span>
+          )}
+        </p>
+      )}
+
       <p className="mt-4 text-sm text-ink-soft">
         {truncated
           ? `Breakdown covers the ${severe.length.toLocaleString()} most recent. `

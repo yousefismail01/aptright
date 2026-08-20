@@ -12,25 +12,40 @@
 --------------------------------------------------------------------------- */
 
 :root {
-  /* Paper. Slightly warm, so long violation tables do not glare. */
-  --paper:        #f7f4ed;
-  --paper-raised: #fffdf8;
-  --paper-sunk:   #efeade;
+  /* Palette held as raw RGB CHANNELS, not hex.
+     Tailwind composes opacity as rgb(var(--x) / <alpha-value>), which only
+     works on bare channels. With hex values every modifier -- bg-good/70,
+     bg-paper/85, border-signal/40 -- silently computed to transparent, so the
+     stabilization chart rendered as invisible bars and the sticky header lost
+     its backdrop. Keep these as "R G B". */
+  --paper-rgb:        247 244 237;
+  --paper-raised-rgb: 255 253 248;
+  --paper-sunk-rgb:   239 234 222;
+  --ink-rgb:           23  21  15;
+  --ink-soft-rgb:      75  70  58;
+  --ink-faint-rgb:    133 126 109;
+  --rule-rgb:         221 214 198;
+  --signal-rgb:       193  54  31;
+  --signal-soft-rgb:  246 228 222;
+  --caution-rgb:      168 112  13;
+  --caution-soft-rgb: 248 236 212;
+  --good-rgb:          47 107  69;
+  --good-soft-rgb:    226 238 229;
 
-  /* Ink. Near-black with a touch of warmth; never pure #000. */
-  --ink:          #17150f;
-  --ink-soft:     #4b463a;
-  --ink-faint:    #857e6d;
-  --rule:         #ddd6c6;
-
-  /* Signals. Vermilion is a stamp, not a decoration -- open hazardous
-     violations and nothing else. */
-  --signal:       #c1361f;
-  --signal-soft:  #f6e4de;
-  --caution:      #a8700d;
-  --caution-soft: #f8ecd4;
-  --good:         #2f6b45;
-  --good-soft:    #e2eee5;
+  /* Convenience aliases for hand-written CSS below. */
+  --paper:        rgb(var(--paper-rgb));
+  --paper-raised: rgb(var(--paper-raised-rgb));
+  --paper-sunk:   rgb(var(--paper-sunk-rgb));
+  --ink:          rgb(var(--ink-rgb));
+  --ink-soft:     rgb(var(--ink-soft-rgb));
+  --ink-faint:    rgb(var(--ink-faint-rgb));
+  --rule:         rgb(var(--rule-rgb));
+  --signal:       rgb(var(--signal-rgb));
+  --signal-soft:  rgb(var(--signal-soft-rgb));
+  --caution:      rgb(var(--caution-rgb));
+  --caution-soft: rgb(var(--caution-soft-rgb));
+  --good:         rgb(var(--good-rgb));
+  --good-soft:    rgb(var(--good-soft-rgb));
 
   --shadow-card: 0 1px 0 rgba(23, 21, 15, 0.04), 0 1px 3px rgba(23, 21, 15, 0.05);
   --shadow-lift: 0 2px 4px rgba(23, 21, 15, 0.06), 0 12px 28px -12px rgba(23, 21, 15, 0.22);

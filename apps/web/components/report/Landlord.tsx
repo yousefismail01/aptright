@@ -10,16 +10,22 @@ import type { LandlordPortfolio } from '@aptscore/contracts';
  * heading says "filings name" rather than "owns" because the grouping is by
  * name and cannot prove ownership.
  */
-export function Landlord({ landlord }: { landlord: LandlordPortfolio }) {
+export function Landlord({
+  landlord, cureMedian,
+}: { landlord: LandlordPortfolio; cureMedian?: number | null }) {
   const {
     headOfficerName, buildingCount, totalUnits, openHazardous,
     cureRate, cureRateN, notableBuildings,
   } = landlord;
 
+  // Judged against peers, not against an absolute anyone made up. 43% of
+  // buildings in this city fix nothing on time and the median is under 3%, so
+  // colouring an 8% rate red would call an ordinary landlord a bad one.
   const cureTone =
-    cureRate === null ? 'text-ink-soft'
-      : cureRate >= 0.6 ? 'text-good'
-        : cureRate >= 0.3 ? 'text-caution'
+    cureRate === null || cureMedian === null || cureMedian === undefined
+      ? 'text-ink-soft'
+      : cureRate >= cureMedian * 3 ? 'text-good'
+        : cureRate >= cureMedian ? 'text-caution'
           : 'text-signal';
 
   return (
@@ -62,6 +68,11 @@ export function Landlord({ landlord }: { landlord: LandlordPortfolio }) {
         <p className="mt-4 text-[0.95rem] leading-relaxed">
           {Math.round(cureRate * 100)}% of violations across this portfolio were fixed before the
           city&rsquo;s deadline, of {cureRateN.toLocaleString()} where the deadline has passed.
+          {cureMedian !== null && cureMedian !== undefined && (
+            <span className="text-ink-soft">
+              {' '}A typical landlord manages {Math.round(cureMedian * 100)}%.
+            </span>
+          )}
         </p>
       )}
 

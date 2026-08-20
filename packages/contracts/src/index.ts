@@ -222,6 +222,29 @@ export interface RentStabilization {
   buildingClass: string | null;
 }
 
+/**
+ * What a comparable building looks like, so no figure stands alone.
+ *
+ * Absolute numbers mislead in both directions here. 43% of buildings fix zero
+ * violations on time and the median is 2.9%, so a building at 8% is above
+ * average even though 8% sounds appalling. Without the comparison the report
+ * would paint an ordinary landlord as a bad one.
+ */
+export interface Benchmark {
+  /** What a middle-of-the-pack building of this size looks like. */
+  median: number;
+  /** Where this building sits against its peers, 0 best to 100 worst. */
+  worseThanPct: number | null;
+  /** How many comparable buildings the median is drawn from. */
+  sample: number;
+}
+
+export interface Benchmarks {
+  openHazardous: Benchmark | null;
+  cureRate: Benchmark | null;
+  sizeBucketLabel: string;
+}
+
 export interface LocationContext {
   stations: NearbyStation[];
   parks: NearbyPark[];
@@ -257,6 +280,7 @@ export interface Report {
   /** null when HPD names no head officer, or names one for this building only. */
   landlord: LandlordPortfolio | null;
   rentStabilization: RentStabilization | null;
+  benchmarks: Benchmarks | null;
   dataQuality: DataQualityNotice[];
   sources: DatasetVersion[];
 }
