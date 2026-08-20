@@ -14,9 +14,7 @@ import Link from 'next/link';
  * cheaper than making the front page dynamic. The link goes to the live report,
  * which is always current.
  */
-const SAMPLE_HREF =
-  '/report?bbl=1020780011&label=543+WEST+146+STREET%2C+New+York%2C+NY%2C+USA'
-  + '&lat=40.826817&lon=-73.948861&bin=1061959';
+const SAMPLE_HREF = '/b/1020780011';
 
 export function SampleReport() {
   return (

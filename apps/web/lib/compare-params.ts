@@ -39,5 +39,14 @@ export function entriesToHref(entries: CompareEntry[]): string {
 }
 
 export function suggestionToEntry(s: AddressSuggestion, unit?: string): CompareEntry {
-  return { bbl: s.bbl, lat: s.lat, lon: s.lon, label: s.label, ...(unit ? { unit } : {}) };
+  // A suggestion straight from the geocoder always carries these; the optional
+  // types exist for shared links, where the BBL alone is enough and the rest is
+  // filled in server side.
+  return {
+    bbl: s.bbl,
+    lat: s.lat ?? 0,
+    lon: s.lon ?? 0,
+    label: s.label ?? `BBL ${s.bbl}`,
+    ...(unit ? { unit } : {}),
+  };
 }

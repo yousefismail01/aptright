@@ -108,7 +108,7 @@ export function CompareView() {
               <span key={e.bbl}>
                 {i > 0 && ' · '}
                 <Link
-                  href={`/report?bbl=${e.bbl}&label=${encodeURIComponent(e.label)}&lat=${e.lat}&lon=${e.lon}`}
+                  href={`/b/${e.bbl}`}
                   className="underline decoration-rule underline-offset-4 hover:text-ink"
                 >
                   {e.label.replace(/,.*$/, '')}

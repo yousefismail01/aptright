@@ -50,7 +50,7 @@ export default function Home() {
           <p className="mt-6 text-sm text-ink-faint rise" style={{ animationDelay: '160ms' }}>
             Free, no sign up. Try{' '}
             <Link
-              href="/report?bbl=1020780011&label=543+WEST+146+STREET%2C+New+York%2C+NY%2C+USA&lat=40.826817&lon=-73.948861&bin=1061959"
+              href="/b/1020780011"
               className="underline decoration-rule underline-offset-4 hover:text-ink"
             >
               a building with a heavy record

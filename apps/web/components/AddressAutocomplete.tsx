@@ -33,7 +33,7 @@ export function AddressAutocomplete({ onSelect, selected, size = 'default', auto
   const requestSeq = useRef(0);
 
   useEffect(() => {
-    if (selected && query === selected.label) return;
+    if (selected && query === (selected.label ?? '')) return;
     if (query.trim().length < MIN_QUERY) {
       setItems([]); setOpen(false); setStatus('idle');
       return;
@@ -63,7 +63,7 @@ export function AddressAutocomplete({ onSelect, selected, size = 'default', auto
 
   function choose(s: AddressSuggestion) {
     onSelect(s);
-    setQuery(s.label);
+    setQuery(s.label ?? `BBL ${s.bbl}`);
     setOpen(false);
     setActive(-1);
   }

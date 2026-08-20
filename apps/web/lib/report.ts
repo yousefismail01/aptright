@@ -60,6 +60,9 @@ interface MetricsRow {
   cure_rate_n: number;
   worse_than_pct_nta: number | null;
   nta_sample_size: number | null;
+  address: string | null;
+  lat: number | null;
+  lon: number | null;
   head_officer_name: string | null;
   managing_agent_name: string | null;
   registration_expiry: Date | null;
@@ -92,7 +95,7 @@ export async function buildReport(req: ReportRequest): Promise<Report> {
   // each other, and each round trip to a managed database costs far more than
   // the query itself -- awaiting them in sequence spent most of the request
   // waiting rather than working.
-  const [metricsRows, violationRows, totalRows, sources, landlord, location] =
+  const [metricsRows, violationRows, totalRows, sources, landlord] =
     await Promise.all([
     query<MetricsRow>(`SELECT * FROM aptscore.building_metrics WHERE bbl = $1`, [bbl]),
     query<ViolationRow>(
@@ -112,7 +115,6 @@ export async function buildReport(req: ReportRequest): Promise<Report> {
     landlordPortfolio(bbl).catch(() => null),
     // Independent of the violation data: a building we hold no HPD records for
     // still has trains and parks near it, and that is genuinely useful.
-    nearbyLocation(req.suggestion.lat, req.suggestion.lon).catch(() => null),
   ]);
   const metricsRow = metricsRows[0];
   const totalOnFile = Number(totalRows[0]?.n ?? violationRows.length);
@@ -138,6 +140,17 @@ export async function buildReport(req: ReportRequest): Promise<Report> {
         bbl, metrics.yearBuilt, metrics.unitCountRes, metrics.buildingClass,
       ).catch(() => null)
     : null;
+
+  // A shared link carries only the BBL, so anything the caller did not supply
+  // comes from our own record of the building.
+  const label = req.suggestion.label ?? metrics?.address ?? `BBL ${bbl}`;
+  const lat = req.suggestion.lat ?? metrics?.lat ?? null;
+  const lon = req.suggestion.lon ?? metrics?.lon ?? null;
+
+  const location =
+    lat !== null && lon !== null
+      ? await nearbyLocation(lat, lon).catch(() => null)
+      : null;
 
   const benchmarks = metrics
     ? await benchmarksFor(
@@ -241,13 +254,7 @@ export async function buildReport(req: ReportRequest): Promise<Report> {
   }
 
   const report: Report = {
-    address: {
-      label: req.suggestion.label,
-      bbl,
-      bin: req.suggestion.bin ?? null,
-      lat: req.suggestion.lat,
-      lon: req.suggestion.lon,
-    },
+    address: { label, bbl, bin: req.suggestion.bin ?? null, lat, lon },
     unit,
     metrics,
     score,
@@ -377,6 +384,9 @@ function toMetrics(r: MetricsRow, notices: DataQualityNotice[]): BuildingMetrics
     cureRateN,
     worseThanPctNta: r.worse_than_pct_nta === null ? null : Number(r.worse_than_pct_nta),
     ntaSampleSize: r.nta_sample_size === null ? null : Number(r.nta_sample_size),
+    address: r.address,
+    lat: r.lat === null ? null : Number(r.lat),
+    lon: r.lon === null ? null : Number(r.lon),
     headOfficerName: r.head_officer_name,
     managingAgentName: r.managing_agent_name,
     registrationExpiry: r.registration_expiry

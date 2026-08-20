@@ -27,15 +27,11 @@ export function SearchBox({
   function go(s: AddressSuggestion | null, withUnit = unit) {
     if (!s) return;
     setGoing(true);
-    const p = new URLSearchParams({
-      bbl: s.bbl,
-      label: s.label,
-      lat: String(s.lat),
-      lon: String(s.lon),
-    });
-    if (s.bin) p.set('bin', s.bin);
-    if (withUnit.trim()) p.set('unit', withUnit.trim());
-    router.push(`/report?${p.toString()}`);
+    // The BBL is the whole address. Everything else lives in our own records,
+    // which keeps the link short enough to paste into a message and lets the
+    // page generate its own preview card.
+    const qs = withUnit.trim() ? `?unit=${encodeURIComponent(withUnit.trim())}` : '';
+    router.push(`/b/${s.bbl}${qs}`);
   }
 
   return (

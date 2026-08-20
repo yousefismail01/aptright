@@ -39,7 +39,7 @@ echo "[$(date +%H:%M:%S)] projecting typed columns"
 -- The table itself is defined in db/migrations/006 so that a database built
 -- from migrations alone (a hosted one) has it. This only refills it.
 TRUNCATE aptscore.pluto;
-INSERT INTO aptscore.pluto (bbl, unitsres, unitstotal, yearbuilt, bldgclass, numfloors, numbldgs)
+INSERT INTO aptscore.pluto (bbl, unitsres, unitstotal, yearbuilt, bldgclass, numfloors, numbldgs, lat, lon)
 SELECT
   lpad(regexp_replace(bbl, '\..*$', ''), 10, '0')::char(10) AS bbl,
   NULLIF(unitsres,  '')::numeric::integer   AS unitsres,
@@ -49,7 +49,10 @@ SELECT
   NULLIF(numfloors, '')::numeric            AS numfloors,
   -- Buildings standing on this lot. Drives the "this lot has more than one
   -- building" warning, which violation-derived BIN counts get wrong.
-  NULLIF(numbldgs,  '')::numeric::integer   AS numbldgs
+  NULLIF(numbldgs,  '')::numeric::integer   AS numbldgs,
+  -- Coordinates, so a report can be built from a BBL with nothing else.
+  NULLIF(latitude,  '')::double precision   AS lat,
+  NULLIF(longitude, '')::double precision   AS lon
 FROM aptscore.pluto_raw
 WHERE bbl IS NOT NULL AND bbl <> ''
 ON CONFLICT (bbl) DO NOTHING;

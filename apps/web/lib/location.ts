@@ -36,11 +36,23 @@ export interface NearbyPark {
   adjacent: boolean;
 }
 
+export interface NearbyPlace {
+  name: string;
+  category: string;
+  subtype: string | null;
+  distanceM: number;
+  walkMinutes: number;
+}
+
 export interface LocationContext {
   stations: NearbyStation[];
   parks: NearbyPark[];
   /** Distinct trains reachable within the search radius. */
   linesNearby: string[];
+  schools: NearbyPlace[];
+  colleges: NearbyPlace[];
+  museums: NearbyPlace[];
+  libraries: NearbyPlace[];
 }
 
 function walkMinutes(distanceM: number): number {
@@ -119,6 +131,37 @@ export async function nearbyLocation(lat: number, lon: number): Promise<Location
     [lat, lon, dLat, dLon],
   );
 
+  // Schools, colleges, museums and libraries, nearest first within the same
+  // radius. One query for all four rather than four round trips.
+  const places = await query<{
+    category: string; name: string; subtype: string | null; distance_m: number;
+  }>(
+    `SELECT category, name, subtype,
+            round(2 * 6371000 * asin(sqrt(
+              power(sin(radians(lat - $1) / 2), 2) +
+              cos(radians($1)) * cos(radians(lat)) *
+              power(sin(radians(lon - $2) / 2), 2)
+            )))::int AS distance_m
+       FROM aptscore.places
+      WHERE lat BETWEEN $1 - $3 AND $1 + $3
+        AND lon BETWEEN $2 - $4 AND $2 + $4
+      ORDER BY distance_m
+      LIMIT 60`,
+    [lat, lon, dLat, dLon],
+  );
+
+  const byCategory = (c: string): NearbyPlace[] =>
+    places
+      .filter((p) => p.category === c && Number(p.distance_m) <= SEARCH_RADIUS_M)
+      .slice(0, 5)
+      .map((p) => ({
+        name: p.name,
+        category: p.category,
+        subtype: p.subtype,
+        distanceM: Number(p.distance_m),
+        walkMinutes: walkMinutes(Number(p.distance_m)),
+      }));
+
   const lines = new Set<string>();
   for (const s of stations) for (const r of s.routes ?? []) lines.add(r);
 
@@ -139,5 +182,9 @@ export async function nearbyLocation(lat: number, lon: number): Promise<Location
       adjacent: Boolean(p.adjacent),
     })),
     linesNearby: [...lines].sort(),
+    schools: byCategory('school'),
+    colleges: byCategory('college'),
+    museums: byCategory('museum'),
+    libraries: byCategory('library'),
   };
 }

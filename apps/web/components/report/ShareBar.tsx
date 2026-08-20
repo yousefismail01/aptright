@@ -40,8 +40,10 @@ export function ShareBar({ report }: { report: Report }) {
           <Link
             href={`/compare?b=${encodeURIComponent(encodeEntry({
               bbl: report.address.bbl,
-              lat: report.address.lat,
-              lon: report.address.lon,
+              // Coordinates are looked up server side from the BBL now, so the
+              // link does not need to carry them.
+              lat: report.address.lat ?? 0,
+              lon: report.address.lon ?? 0,
               label: report.address.label,
               ...(report.unit ? { unit: report.unit } : {}),
             }))}`}

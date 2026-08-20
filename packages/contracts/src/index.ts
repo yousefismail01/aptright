@@ -17,14 +17,19 @@ import type { ScoreResult } from '@aptscore/scoring';
 export const AddressSuggestion = z.object({
   /** Pelias gid, e.g. "nycpad:venue:7972". Our stable handle for the record. */
   gid: z.string().min(1).optional(),
-  label: z.string().min(1),
+  /**
+   * Optional because a BBL is enough. Reports reached by a shared link carry
+   * only the BBL, and the label and coordinates are filled in from our own
+   * records, which is what lets a report URL be short enough to paste.
+   */
+  label: z.string().min(1).optional(),
   bbl: z.string().regex(/^\d{10}$/, 'BBL must be 10 digits'),
   bin: z.string().regex(/^\d{6,7}$/).nullish(),
   borough: z.string().nullish(),
   neighbourhood: z.string().nullish(),
   postalcode: z.string().nullish(),
-  lat: z.number(),
-  lon: z.number(),
+  lat: z.number().optional(),
+  lon: z.number().optional(),
 });
 export type AddressSuggestion = z.infer<typeof AddressSuggestion>;
 
@@ -128,6 +133,10 @@ export const BuildingMetrics = z.object({
   /** Share of comparable buildings in the same NTA with a lighter record. */
   worseThanPctNta: z.number().nullable(),
   ntaSampleSize: z.number().nullable(),
+  /** Street address from HPD registration, used where no label was supplied. */
+  address: z.string().nullable(),
+  lat: z.number().nullable(),
+  lon: z.number().nullable(),
   headOfficerName: z.string().nullable(),
   managingAgentName: z.string().nullable(),
   registrationExpiry: z.string().nullable(),
@@ -245,14 +254,26 @@ export interface Benchmarks {
   sizeBucketLabel: string;
 }
 
+export interface NearbyPlace {
+  name: string;
+  category: string;
+  subtype: string | null;
+  distanceM: number;
+  walkMinutes: number;
+}
+
 export interface LocationContext {
   stations: NearbyStation[];
   parks: NearbyPark[];
   linesNearby: string[];
+  schools: NearbyPlace[];
+  colleges: NearbyPlace[];
+  museums: NearbyPlace[];
+  libraries: NearbyPlace[];
 }
 
 export interface Report {
-  address: { label: string; bbl: string; bin: string | null; lat: number; lon: number };
+  address: { label: string; bbl: string; bin: string | null; lat: number | null; lon: number | null };
   unit: string | null;
   /** null when the BBL has no row in building_metrics at all. */
   metrics: BuildingMetrics | null;
