@@ -25,6 +25,8 @@ export function AddressAutocomplete({ onSelect, selected }: Props) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle');
+  // True when the city's address service was down and we answered from cache.
+  const [stale, setStale] = useState(false);
   const listboxId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   // Guards against a slow early request overwriting a fast later one.
@@ -42,9 +44,13 @@ export function AddressAutocomplete({ onSelect, selected }: Props) {
       try {
         const res = await fetch(`/api/address/autocomplete?q=${encodeURIComponent(query)}`);
         if (!res.ok) throw new Error(String(res.status));
-        const data = (await res.json()) as { suggestions: AddressSuggestion[] };
+        const data = (await res.json()) as {
+          suggestions: AddressSuggestion[];
+          stale?: boolean;
+        };
         if (seq !== requestSeq.current) return; // a newer keystroke already won
         setItems(data.suggestions);
+        setStale(Boolean(data.stale));
         setOpen(true);
         setActive(data.suggestions.length > 0 ? 0 : -1);
         setStatus('idle');
@@ -113,9 +119,13 @@ export function AddressAutocomplete({ onSelect, selected }: Props) {
 
       <p className="mt-1.5 text-xs text-neutral-500" aria-live="polite">
         {status === 'loading' && 'Searching addresses…'}
-        {status === 'error' && 'Address lookup is unavailable right now. Please try again.'}
+        {status === 'error' &&
+          'The city’s address service is not responding, and we have no saved results for this search. Please try again shortly.'}
+        {status === 'idle' && stale && !selected &&
+          'The city’s address service is down; showing addresses we have looked up before.'}
         {status === 'idle' && selected && `Selected: BBL ${selected.bbl}`}
-        {status === 'idle' && !selected && 'Pick an address from the list — we can only report on addresses we can verify.'}
+        {status === 'idle' && !selected && !stale &&
+          'Pick an address from the list — we can only report on addresses we can verify.'}
       </p>
 
       {open && (

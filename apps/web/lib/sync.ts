@@ -171,12 +171,17 @@ export async function syncViolations(budgetMs = DEFAULT_BUDGET_MS): Promise<Sync
   // Keep the report's freshness badge honest about what the city published.
   await query(
     `UPDATE aptscore.dataset_versions
-        SET row_count = (SELECT count(*) FROM aptscore.violation_scored),
-            loaded_at = now(),
+        SET loaded_at = now(),
             data_as_of = GREATEST(data_as_of, $1::date)
       WHERE dataset = $2`,
     [watermark.slice(0, 10), DATASET],
   );
+
+  // Row counts describe what THIS database holds. They were previously carried
+  // in from whichever machine ran the bootstrap, so a subset deployment claimed
+  // the full city's totals -- 858,602 PLUTO records while holding 42,544.
+  // Reconciling here means the sources panel self-corrects every day.
+  await query(`SELECT aptscore.reconcile_dataset_versions()`);
 
   return {
     rowsSynced,

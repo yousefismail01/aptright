@@ -12,7 +12,13 @@ export async function GET(req: Request) {
 
   const q = new URL(req.url).searchParams.get('q') ?? '';
   try {
-    return NextResponse.json({ suggestions: await autocomplete(q) });
+    const { suggestions, stale } = await autocomplete(q);
+    return NextResponse.json({
+      suggestions,
+      // The client tells the user when results came from our cache rather than
+      // from the city's live address service.
+      ...(stale ? { stale: true } : {}),
+    });
   } catch (e) {
     if (e instanceof UpstreamError) {
       return NextResponse.json(

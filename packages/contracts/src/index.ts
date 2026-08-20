@@ -30,6 +30,8 @@ export type AddressSuggestion = z.infer<typeof AddressSuggestion>;
 
 export const AutocompleteResponse = z.object({
   suggestions: z.array(AddressSuggestion),
+  /** Served from our own cache because the city's address service was down. */
+  stale: z.boolean().optional(),
 });
 export type AutocompleteResponse = z.infer<typeof AutocompleteResponse>;
 
