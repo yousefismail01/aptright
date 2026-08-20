@@ -4,11 +4,10 @@ import { SiteHeader } from '../components/chrome/SiteHeader';
 import { SiteFooter } from '../components/chrome/SiteFooter';
 
 export const metadata: Metadata = {
-  // Points at www because the apex has no DNS record yet. Everything absolute
-  // -- canonical URL, og:image, twitter:image -- is built from this, so
-  // pointing it at a hostname that does not resolve means link previews load
-  // no image at all. Switch to the apex once it resolves.
-  metadataBase: new URL('https://www.aptright.com'),
+  // Everything absolute is built from this: canonical URL, og:image,
+  // twitter:image. It must be a hostname that actually resolves, or link
+  // previews load no image at all.
+  metadataBase: new URL('https://aptright.com'),
   title: 'AptRight | What the city knows about your next apartment',
   description:
     'See the housing records New York City already keeps on any address. Open violations, '
@@ -17,7 +16,7 @@ export const metadata: Metadata = {
     title: 'AptRight',
     description: 'See what the city knows about an apartment before you sign the lease.',
     type: 'website',
-    url: 'https://www.aptright.com',
+    url: 'https://aptright.com',
     siteName: 'AptRight',
   },
   twitter: { card: 'summary_large_image', title: 'AptRight' },
