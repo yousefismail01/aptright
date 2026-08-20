@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { normalizeApartment, matchesUnit } from '../src/violations/apartment.js';
+import { normalizeApartment, matchesUnit } from '../src/apartment.js';
 
 describe('normalizeApartment', () => {
   it('collapses every spelling of the same unit', () => {

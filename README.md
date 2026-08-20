@@ -27,7 +27,9 @@ make etl-bootstrap      # ~2h cold (download-bound); see etl/README.md
 make dev                # api on :4000, web on :3000
 ```
 
-To pull fresh data later:
+Fresh data afterwards arrives on its own: a daily Vercel Cron pulls only what
+the city changed (~1% of rows) and rebuilds only the buildings it touched —
+1.3s when nothing changed. To force a full rebuild locally:
 
 ```bash
 make etl-update         # re-download, reload, rebuild derived tables
@@ -40,13 +42,18 @@ local development uses Homebrew services directly.
 ## Layout
 
 ```
-apps/web         Next.js 14 App Router — address entry and report page
-apps/api         NestJS — GeoSearch proxy, report assembly, caching
-packages/scoring pure scoring engine: no DB, no network, no clock
-packages/contracts zod schemas shared by web and api
-etl/             data acquisition and loading
-db/migrations/   plain numbered SQL
+apps/web           Next.js 14 — pages, API routes, and the daily cron
+  app/api/         address autocomplete, report, cron/sync
+  lib/             db, cache, geosearch, report assembly, sync
+packages/scoring   pure scoring engine: no DB, no network, no clock
+packages/contracts zod schemas + shared domain helpers
+etl/               bootstrap acquisition and loading (runs on a real machine)
+db/migrations/     plain numbered SQL
 ```
+
+There is deliberately **no separate API service**. The endpoints are Next route
+handlers in the same app, so hosting is one Vercel project: one build, one cold
+start, and no service-to-service hop on every report. See [DEPLOY.md](DEPLOY.md).
 
 **`nycdb` owns the `public` schema; we own `aptscore`.** `nycdb --load` drops and
 recreates its tables, so anything we derive must live outside `public` or it is

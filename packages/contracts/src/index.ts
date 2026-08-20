@@ -1,3 +1,4 @@
+export { normalizeApartment, matchesUnit } from './apartment.js';
 import { z } from 'zod';
 import type { ScoreResult } from '@aptscore/scoring';
 

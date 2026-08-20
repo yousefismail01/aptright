@@ -1,13 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   transpilePackages: ['@aptscore/contracts', '@aptscore/scoring'],
-  async rewrites() {
-    // The browser never talks to GeoSearch directly; everything goes through our
-    // API so it can be cached and rate-limited.
-    return [{
-      source: '/api/:path*',
-      destination: `${process.env.API_URL ?? 'http://127.0.0.1:4000'}/api/:path*`,
-    }];
-  },
+  // API routes live in this app (app/api/**). There is no separate API service
+  // to proxy to: one Vercel project means one build, one cold start, and no
+  // service-to-service hop on every report.
+  serverExternalPackages: ['pg'],
 };
 export default nextConfig;

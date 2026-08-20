@@ -1,0 +1,162 @@
+import { query } from './db';
+
+/**
+ * Incremental sync of HPD violations from NYC Open Data.
+ *
+ * WHY INCREMENTAL: the bootstrap path downloads a 4.9GB CSV and rebuilds all
+ * 11,175,406 rows -- about two hours of transfer and fifteen minutes of
+ * refresh. Measured against the live API, roughly 1% of rows change per day
+ * (156,267 over seven days). Re-pulling 11.2M rows nightly to discover that
+ * ~20k changed is the most wasteful thing this system could do, and it is also
+ * far too slow to run inside a serverless function.
+ *
+ * Instead we page Socrata by `:updated_at`, upsert only what changed, and
+ * recompute metrics only for the buildings those rows touch.
+ */
+
+const SODA = 'https://data.cityofnewyork.us/resource/wvxf-dwi5.json';
+const DATASET = 'hpd_violations';
+
+/** Socrata's own page ceiling for this endpoint. */
+const PAGE_SIZE = 50_000;
+
+/**
+ * Stop fetching with time to spare so the run can still commit its watermark
+ * and rebuild metrics. Exceeding the function limit mid-run would roll back
+ * everything and the next run would redo identical work.
+ */
+const DEFAULT_BUDGET_MS = 240_000;
+
+/** Where a first-ever sync starts if no watermark exists. */
+const COLD_START_LOOKBACK_DAYS = 7;
+
+/**
+ * `$select=:*,*` is load-bearing: Socrata omits system fields by default, so
+ * without the `:*` the rows come back with no `:updated_at`, the cursor never
+ * advances, and the sync silently re-fetches the same window forever while
+ * reporting success. Exported so a test can hold that requirement in place.
+ */
+export function buildSyncUrl(watermark: string, pageSize: number): string {
+  return (
+    `${SODA}?$limit=${pageSize}&$order=:updated_at&$select=${encodeURIComponent(':*,*')}` +
+    `&$where=${encodeURIComponent(`:updated_at > '${watermark.replace(/Z$/, '')}'`)}`
+  );
+}
+
+export interface SyncResult {
+  rowsSynced: number;
+  buildingsRebuilt: number;
+  pages: number;
+  watermark: string;
+  /** True when the time budget ran out first; the next run resumes here. */
+  incomplete: boolean;
+  elapsedMs: number;
+}
+
+export async function syncViolations(budgetMs = DEFAULT_BUDGET_MS): Promise<SyncResult> {
+  const startedAt = Date.now();
+
+  const [state] = await query<{ watermark: Date }>(
+    `SELECT watermark FROM aptscore.sync_state WHERE dataset = $1`,
+    [DATASET],
+  );
+  let watermark =
+    state?.watermark.toISOString() ??
+    new Date(Date.now() - COLD_START_LOOKBACK_DAYS * 86_400_000).toISOString();
+
+  const touched = new Set<string>();
+  let rowsSynced = 0;
+  let pages = 0;
+  let incomplete = false;
+
+  for (;;) {
+    if (Date.now() - startedAt > budgetMs) {
+      incomplete = true;
+      break;
+    }
+
+    // Ordering by :updated_at is what makes the watermark meaningful: each page
+    // is strictly newer than the last, so stopping anywhere is safe to resume.
+    const url = buildSyncUrl(watermark, PAGE_SIZE);
+
+    const res = await fetch(url, {
+      headers: {
+        accept: 'application/json',
+        // Raises the anonymous rate limit when present; works fine without one.
+        ...(process.env.SOCRATA_APP_TOKEN
+          ? { 'X-App-Token': process.env.SOCRATA_APP_TOKEN }
+          : {}),
+      },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(60_000),
+    });
+    if (!res.ok) throw new Error(`Socrata responded ${res.status}`);
+
+    const rows = (await res.json()) as Array<Record<string, unknown>>;
+    if (rows.length === 0) break;
+
+    const bbls = await query<{ affected_bbl: string }>(
+      `SELECT affected_bbl FROM aptscore.upsert_violations($1::jsonb)`,
+      [JSON.stringify(rows)],
+    );
+    for (const b of bbls) touched.add(b.affected_bbl);
+
+    rowsSynced += rows.length;
+    pages += 1;
+
+    // Advance past the newest row we actually stored. Taken from the data, not
+    // from our clock -- a local clock would skip rows whenever the city
+    // publishes late or the job runs early.
+    const last = rows[rows.length - 1] as { ':updated_at'?: string } | undefined;
+    const cursor = last?.[':updated_at'];
+    if (!cursor) {
+      // Should be unreachable given $select above. Failing loudly beats looping
+      // on the same page or, worse, reporting a successful no-op sync.
+      throw new Error('Socrata returned rows without :updated_at; cannot advance cursor');
+    }
+    watermark = cursor;
+
+    if (rows.length < PAGE_SIZE) break; // caught up
+  }
+
+  // Recompute only the buildings whose violations moved. A full rebuild is
+  // ~15 minutes; a few hundred buildings is a couple of seconds.
+  let buildingsRebuilt = 0;
+  if (touched.size > 0) {
+    const [r] = await query<{ refresh_building_metrics: string }>(
+      `SELECT aptscore.refresh_building_metrics($1::text[])`,
+      [Array.from(touched)],
+    );
+    buildingsRebuilt = Number(r?.refresh_building_metrics ?? 0);
+  }
+
+  await query(
+    `INSERT INTO aptscore.sync_state (dataset, watermark, last_run_at, rows_synced, incomplete)
+     VALUES ($1, $2, now(), $3, $4)
+     ON CONFLICT (dataset) DO UPDATE
+       SET watermark = EXCLUDED.watermark,
+           last_run_at = EXCLUDED.last_run_at,
+           rows_synced = EXCLUDED.rows_synced,
+           incomplete = EXCLUDED.incomplete`,
+    [DATASET, watermark, rowsSynced, incomplete],
+  );
+
+  // Keep the report's freshness badge honest about what the city published.
+  await query(
+    `UPDATE aptscore.dataset_versions
+        SET row_count = (SELECT count(*) FROM aptscore.violation_scored),
+            loaded_at = now(),
+            data_as_of = GREATEST(data_as_of, $1::date)
+      WHERE dataset = $2`,
+    [watermark.slice(0, 10), DATASET],
+  );
+
+  return {
+    rowsSynced,
+    buildingsRebuilt,
+    pages,
+    watermark,
+    incomplete,
+    elapsedMs: Date.now() - startedAt,
+  };
+}

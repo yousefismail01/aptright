@@ -117,6 +117,125 @@ CREATE TABLE IF NOT EXISTS aptscore.violation_scored (
 CREATE INDEX IF NOT EXISTS violation_scored_bbl_idx ON aptscore.violation_scored (bbl, issued_date DESC);
 
 -- ---------------------------------------------------------------------------
+-- Per-BBL aggregates.
+--
+-- p_bbls NULL  => rebuild every building (the nightly/bootstrap path)
+-- p_bbls array => rebuild only those buildings (the incremental path)
+--
+-- Both callers share this one body so the daily delta and the full rebuild can
+-- never drift into computing metrics differently.
+--
+-- Aggregated in CTEs rather than one wide join: joining violation rows directly
+-- against hpd_contacts multiplies every violation by the number of contacts on
+-- the registration -- a building with 1,000 violations, 3 head officers and 2
+-- agents would produce 6,000 intermediate rows, across 11.2M violations.
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION aptscore.refresh_building_metrics(
+  p_bbls  text[] DEFAULT NULL,
+  p_as_of date   DEFAULT CURRENT_DATE
+) RETURNS bigint AS $$
+DECLARE
+  n bigint;
+BEGIN
+  IF p_bbls IS NULL THEN
+    TRUNCATE aptscore.building_metrics;
+  ELSE
+    DELETE FROM aptscore.building_metrics WHERE bbl = ANY(p_bbls);
+  END IF;
+
+  WITH v_agg AS (
+    SELECT
+      bbl,
+      MAX(bin)                                                        AS bin,
+      MAX(nta)                                                        AS nta,
+      COUNT(*) FILTER (WHERE outcome = 'open' AND violation_class = 'A')::int AS open_a,
+      COUNT(*) FILTER (WHERE outcome = 'open' AND violation_class = 'B')::int AS open_b,
+      COUNT(*) FILTER (WHERE outcome = 'open' AND violation_class = 'C')::int AS open_c,
+      COUNT(*) FILTER (WHERE issued_date >= p_as_of - INTERVAL '3 years')::int AS total_3yr,
+      -- Cure rate: violations whose correction deadline has passed. Dismissed
+      -- rows are excluded from BOTH halves -- the city withdrew them, so they
+      -- say nothing about whether this owner repairs things.
+      COUNT(*) FILTER (WHERE deadline IS NOT NULL AND deadline < p_as_of
+                         AND outcome <> 'dismissed')::int             AS cure_n,
+      COUNT(*) FILTER (WHERE deadline IS NOT NULL AND deadline < p_as_of
+                         AND outcome = 'closedOnTime')::int           AS cured
+    FROM aptscore.violation_scored
+    WHERE p_bbls IS NULL OR bbl = ANY(p_bbls)
+    GROUP BY bbl
+  ),
+  reg AS (
+    -- One registration per BBL: the most recently expiring. HPD registration
+    -- goes stale after a building is sold, so the newest record is the one most
+    -- likely to name the current owner.
+    SELECT DISTINCT ON (bbl) bbl, registrationid, registrationenddate
+    FROM public.hpd_registrations
+    WHERE bbl IS NOT NULL AND (p_bbls IS NULL OR bbl = ANY(p_bbls))
+    ORDER BY bbl, registrationenddate DESC NULLS LAST
+  ),
+  reg_contacts AS (
+    SELECT
+      r.bbl, r.registrationid, r.registrationenddate,
+      MAX(NULLIF(trim(COALESCE(c.firstname, '') || ' ' || COALESCE(c.lastname, '')), ''))
+        FILTER (WHERE c.type = 'HeadOfficer')                         AS head_officer_name,
+      MAX(COALESCE(
+            NULLIF(trim(COALESCE(c.firstname, '') || ' ' || COALESCE(c.lastname, '')), ''),
+            NULLIF(trim(c.corporationname), '')))
+        FILTER (WHERE c.type = 'Agent')                               AS managing_agent_name
+    FROM reg r
+    LEFT JOIN public.hpd_contacts c ON c.registrationid = r.registrationid
+    GROUP BY r.bbl, r.registrationid, r.registrationenddate
+  ),
+  candidates AS (
+    SELECT bbl FROM v_agg
+    UNION
+    SELECT bbl FROM aptscore.pluto
+     WHERE bbl IS NOT NULL AND (p_bbls IS NULL OR bbl = ANY(p_bbls))
+  )
+  INSERT INTO aptscore.building_metrics (
+    bbl, bin, in_pluto, in_hpd_registration, building_count_on_lot,
+    last_refreshed_at, nta,
+    unit_count_res, unit_count_total, year_built, building_class, num_floors,
+    open_violations_a, open_violations_b, open_violations_c,
+    total_violations_3yr, violations_per_unit_per_year,
+    cure_rate, cure_rate_n,
+    registration_id, registration_expiry, head_officer_name, managing_agent_name
+  )
+  SELECT
+    b.bbl, v.bin,
+    (p.bbl IS NOT NULL), (rc.registrationid IS NOT NULL),
+    p.numbldgs::smallint, now(), v.nta,
+    p.unitsres, p.unitstotal, p.yearbuilt, p.bldgclass, p.numfloors,
+    COALESCE(v.open_a, 0), COALESCE(v.open_b, 0), COALESCE(v.open_c, 0),
+    COALESCE(v.total_3yr, 0),
+    -- NULL when we have no unit count: an un-normalized rate punishes big
+    -- buildings for being big, and a wrong number is worse than no number.
+    CASE WHEN p.unitsres > 0
+         THEN ROUND(COALESCE(v.total_3yr, 0)::numeric / p.unitsres / 3.0, 3) END,
+    CASE WHEN COALESCE(v.cure_n, 0) > 0
+         THEN ROUND(v.cured::numeric / v.cure_n, 3) END,
+    COALESCE(v.cure_n, 0),
+    rc.registrationid, rc.registrationenddate,
+    rc.head_officer_name, rc.managing_agent_name
+  FROM candidates b
+  LEFT JOIN v_agg        v  ON v.bbl  = b.bbl
+  LEFT JOIN aptscore.pluto p ON p.bbl = b.bbl
+  LEFT JOIN reg_contacts rc ON rc.bbl = b.bbl
+  -- Keep only lots a renter could plausibly ask about. 637,096 of 859,124 tax
+  -- lots have no violations, no HPD registration and fewer than 3 residential
+  -- units -- vacant land, garages, single-family homes. Storing them cost real
+  -- money and answered no question: a report for one of them renders "we have
+  -- no records for this building" either way.
+  WHERE COALESCE(v.total_3yr, 0) > 0
+     OR v.bbl IS NOT NULL
+     OR rc.registrationid IS NOT NULL
+     OR COALESCE(p.unitsres, 0) >= 3;
+
+  GET DIAGNOSTICS n = ROW_COUNT;
+  RETURN n;
+END;
+$$ LANGUAGE plpgsql;
+
+-- ---------------------------------------------------------------------------
 -- Refresh. Idempotent: safe to re-run at any time.
 -- Returns a coverage report -- see the note at the bottom on why.
 -- ---------------------------------------------------------------------------
@@ -195,100 +314,7 @@ BEGIN
   t0 := clock_timestamp();
 
   -- 2. per-BBL aggregates -------------------------------------------------
-  -- Aggregated in CTEs rather than one wide join. Joining violation rows
-  -- directly against hpd_contacts multiplies every violation by the number of
-  -- contacts on the registration -- a building with 1,000 violations, 3 head
-  -- officers and 2 agents would produce 6,000 intermediate rows, across 11.2M
-  -- violations. Aggregate first, join the summaries.
-  TRUNCATE aptscore.building_metrics;
-
-  INSERT INTO aptscore.building_metrics (
-    bbl, bin, in_pluto, in_hpd_registration, building_count_on_lot,
-    source_versions, last_refreshed_at, nta,
-    unit_count_res, unit_count_total, year_built, building_class, num_floors,
-    open_violations_a, open_violations_b, open_violations_c,
-    total_violations_3yr, violations_per_unit_per_year,
-    cure_rate, cure_rate_n,
-    registration_id, registration_expiry, head_officer_name, managing_agent_name
-  )
-  WITH versions AS (
-    SELECT COALESCE(jsonb_object_agg(dataset,
-             jsonb_build_object('loaded_at', loaded_at, 'data_as_of', data_as_of,
-                                'row_count', row_count)), '{}'::jsonb) AS j
-    FROM aptscore.dataset_versions
-  ),
-  v_agg AS (
-    SELECT
-      bbl,
-      MAX(bin)                                                        AS bin,
-      MAX(nta)                                                        AS nta,
-      COUNT(*) FILTER (WHERE outcome = 'open' AND violation_class = 'A')::int AS open_a,
-      COUNT(*) FILTER (WHERE outcome = 'open' AND violation_class = 'B')::int AS open_b,
-      COUNT(*) FILTER (WHERE outcome = 'open' AND violation_class = 'C')::int AS open_c,
-      COUNT(*) FILTER (WHERE issued_date >= p_as_of - INTERVAL '3 years')::int AS total_3yr,
-      -- Cure rate: violations whose correction deadline has passed. Dismissed
-      -- rows are excluded from BOTH halves -- the city withdrew them, so they
-      -- say nothing about whether this owner repairs things.
-      COUNT(*) FILTER (WHERE deadline IS NOT NULL AND deadline < p_as_of
-                         AND outcome <> 'dismissed')::int             AS cure_n,
-      COUNT(*) FILTER (WHERE deadline IS NOT NULL AND deadline < p_as_of
-                         AND outcome = 'closedOnTime')::int           AS cured
-    FROM aptscore.violation_scored
-    GROUP BY bbl
-  ),
-  reg AS (
-    -- One registration per BBL: the most recently expiring. HPD registration
-    -- goes stale after a building is sold, so the newest record is the one
-    -- most likely to name the current owner.
-    SELECT DISTINCT ON (bbl) bbl, registrationid, registrationenddate
-    FROM public.hpd_registrations
-    WHERE bbl IS NOT NULL
-    ORDER BY bbl, registrationenddate DESC NULLS LAST
-  ),
-  reg_contacts AS (
-    SELECT
-      r.bbl, r.registrationid, r.registrationenddate,
-      MAX(NULLIF(trim(COALESCE(c.firstname, '') || ' ' || COALESCE(c.lastname, '')), ''))
-        FILTER (WHERE c.type = 'HeadOfficer')                         AS head_officer_name,
-      MAX(COALESCE(
-            NULLIF(trim(COALESCE(c.firstname, '') || ' ' || COALESCE(c.lastname, '')), ''),
-            NULLIF(trim(c.corporationname), '')))
-        FILTER (WHERE c.type = 'Agent')                               AS managing_agent_name
-    FROM reg r
-    LEFT JOIN public.hpd_contacts c ON c.registrationid = r.registrationid
-    GROUP BY r.bbl, r.registrationid, r.registrationenddate
-  )
-  SELECT
-    b.bbl,
-    v.bin,
-    (p.bbl IS NOT NULL)                                               AS in_pluto,
-    (rc.registrationid IS NOT NULL)                                   AS in_hpd_registration,
-    p.numbldgs::smallint,
-    (SELECT j FROM versions),
-    now(),
-    v.nta,
-    p.unitsres, p.unitstotal, p.yearbuilt, p.bldgclass, p.numfloors,
-    COALESCE(v.open_a, 0), COALESCE(v.open_b, 0), COALESCE(v.open_c, 0),
-    COALESCE(v.total_3yr, 0),
-    -- NULL when we have no unit count: an un-normalized rate punishes big
-    -- buildings for being big, and a wrong number is worse than no number.
-    CASE WHEN p.unitsres > 0
-         THEN ROUND(COALESCE(v.total_3yr, 0)::numeric / p.unitsres / 3.0, 3) END,
-    CASE WHEN COALESCE(v.cure_n, 0) > 0
-         THEN ROUND(v.cured::numeric / v.cure_n, 3) END,
-    COALESCE(v.cure_n, 0),
-    rc.registrationid,
-    rc.registrationenddate,
-    rc.head_officer_name,
-    rc.managing_agent_name
-  FROM (
-    SELECT bbl FROM v_agg
-    UNION
-    SELECT bbl FROM aptscore.pluto WHERE bbl IS NOT NULL
-  ) b
-  LEFT JOIN v_agg        v  ON v.bbl  = b.bbl
-  LEFT JOIN aptscore.pluto p ON p.bbl = b.bbl
-  LEFT JOIN reg_contacts rc ON rc.bbl = b.bbl;
+  PERFORM aptscore.refresh_building_metrics(NULL, p_as_of);
 
   RAISE NOTICE 'step 2 aggregate: %', clock_timestamp() - t0;
 

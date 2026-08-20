@@ -51,9 +51,10 @@ CREATE TABLE IF NOT EXISTS aptscore.building_metrics (
   -- report 1, and the warning would never fire for exactly the lots that need
   -- it most.
   building_count_on_lot smallint,
-  -- Snapshot of aptscore.dataset_versions at refresh time, so a report served
-  -- from cache can state exactly which vintage of data produced it.
-  source_versions      jsonb       NOT NULL DEFAULT '{}'::jsonb,
+  -- NOTE: there is deliberately no per-row snapshot of dataset_versions here.
+  -- An earlier revision stored one, and because the blob is identical for every
+  -- building it cost 433MB to hold a single blob's worth of information --
+  -- 71% of this table. The report joins aptscore.dataset_versions instead.
   last_refreshed_at    timestamptz NOT NULL DEFAULT now(),
 
   -- --- PLUTO ---------------------------------------------------------------
