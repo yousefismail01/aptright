@@ -13,9 +13,10 @@ describe('buildSyncUrl', () => {
     expect(params.get('$select')).toBe(':*,*');
   });
 
-  it('orders by the same field it filters and paginates on', () => {
-    // Paging is only resumable if each page is strictly newer than the last.
-    expect(params.get('$order')).toBe(':updated_at');
+  it('orders by the same fields it filters and paginates on', () => {
+    // Paging is only resumable if the ordering matches the cursor exactly.
+    // The pair, not the timestamp alone -- see the total-order tests below.
+    expect(params.get('$order')).toBe(':updated_at,:id');
     expect(params.get('$where')).toContain(':updated_at >');
   });
 
@@ -41,5 +42,41 @@ describe('buildSyncUrl borough scoping', () => {
     const w = new URL(buildSyncUrl('2026-08-19T00:00:00.000Z', 5_000, '1')).searchParams.get('$where');
     expect(w).toContain("boroid = '1'");
     expect(w).toContain(':updated_at >');
+  });
+});
+
+describe('buildSyncUrl cursor is a total order', () => {
+  // This dataset is rewritten in bulk: 6,012,808 rows share one :updated_at.
+  // Paging on the timestamp alone means any page boundary landing inside such a
+  // block skips every remaining row that shares it -- silently, and
+  // permanently, because the watermark has already moved past. Production lost
+  // ~95,000 rows to exactly this and reported itself caught up.
+  it('falls back to a timestamp-only cursor on a cold start', () => {
+    const w = new URL(buildSyncUrl('2026-08-19T00:00:00.000Z', 5_000, undefined, null))
+      .searchParams.get('$where');
+    expect(w).toBe(":updated_at > '2026-08-19T00:00:00.000'");
+  });
+
+  it('breaks ties on :id once it has one', () => {
+    const w = new URL(
+      buildSyncUrl('2026-08-19T00:00:00.000Z', 5_000, undefined, 'row-abc.def_ghi'),
+    ).searchParams.get('$where');
+    expect(w).toContain(":updated_at > '2026-08-19T00:00:00.000'");
+    expect(w).toContain(":updated_at = '2026-08-19T00:00:00.000'");
+    expect(w).toContain(":id > 'row-abc.def_ghi'");
+  });
+
+  it('orders by the same pair it pages on', () => {
+    // Ordering by :updated_at alone would make the :id comparison meaningless,
+    // because rows sharing a timestamp could come back in any order.
+    const u = new URL(buildSyncUrl('2026-08-19T00:00:00.000Z', 5_000, undefined, 'row-x'));
+    expect(u.searchParams.get('$order')).toBe(':updated_at,:id');
+  });
+
+  it('still scopes to a borough while tie-breaking', () => {
+    const w = new URL(buildSyncUrl('2026-08-19T00:00:00.000Z', 5_000, '1', 'row-x'))
+      .searchParams.get('$where');
+    expect(w).toContain("boroid = '1'");
+    expect(w).toContain(":id > 'row-x'");
   });
 });

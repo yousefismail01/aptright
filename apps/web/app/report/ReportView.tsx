@@ -126,6 +126,7 @@ export function ReportView() {
                   title={report.unit ? 'Elsewhere in the building' : 'Violation history'}
                   violations={report.violations.building}
                   emptyMessage="No violations on file for this building."
+                  totalOnFile={report.violations.totalOnFile}
                 />
                 <Sources sources={report.sources} />
                 <ShareBar report={report} />

@@ -42,13 +42,31 @@ export function ScoreBar({
       {/* The comparison, not the number, is what a reader can act on. A score
           of 43 means nothing on its own; "heavier than 88% of buildings in
           Hamilton Heights" is a fact about the choice in front of them. */}
+      {/* The extremes need their own words. "Heavier than 0% of buildings" is
+          literally true of the 5,880 cleanest buildings in the city and reads
+          like a broken template rather than the good news it is; "heavier than
+          100%" has the same problem at the other end. */}
       {pct !== null && pct !== undefined && nta && (
         <p className="mt-4 text-[1.05rem] leading-snug">
-          Its record is{' '}
-          <strong className={pct >= 75 ? 'text-signal' : pct >= 40 ? 'text-caution' : 'text-good'}>
-            heavier than {pct}% of buildings
-          </strong>{' '}
-          in {nta}.
+          {pct === 0 ? (
+            <>
+              <strong className="text-good">No building in {nta} has a lighter record</strong>{' '}
+              than this one.
+            </>
+          ) : pct === 100 ? (
+            <>
+              <strong className="text-signal">No building in {nta} has a heavier record</strong>{' '}
+              than this one.
+            </>
+          ) : (
+            <>
+              Its record is{' '}
+              <strong className={pct >= 75 ? 'text-signal' : pct >= 40 ? 'text-caution' : 'text-good'}>
+                heavier than {pct}% of buildings
+              </strong>{' '}
+              in {nta}.
+            </>
+          )}
           {sampleSize ? (
             <span className="text-ink-faint"> Compared with {sampleSize.toLocaleString()} nearby.</span>
           ) : null}

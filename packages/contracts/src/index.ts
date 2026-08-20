@@ -239,6 +239,14 @@ export interface Report {
     /** Violations matched to the supplied unit. Empty when no unit was given. */
     unit: ViolationRecord[];
     building: ViolationRecord[];
+    /**
+     * Every violation on file for this building, which can exceed the number
+     * returned: the list is capped for page weight. 93 buildings exceed the
+     * cap, one by nearly fivefold, and showing the returned count as if it
+     * were the total understates those buildings' records.
+     */
+    totalOnFile: number;
+    truncated: boolean;
   };
   /**
    * Transit and parks near the address. Presented as facts, not folded into

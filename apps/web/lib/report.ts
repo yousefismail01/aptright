@@ -91,7 +91,8 @@ export async function buildReport(req: ReportRequest): Promise<Report> {
   // each other, and each round trip to a managed database costs far more than
   // the query itself -- awaiting them in sequence spent most of the request
   // waiting rather than working.
-  const [metricsRows, violationRows, sources, landlord, location] = await Promise.all([
+  const [metricsRows, violationRows, totalRows, sources, landlord, location] =
+    await Promise.all([
     query<MetricsRow>(`SELECT * FROM aptscore.building_metrics WHERE bbl = $1`, [bbl]),
     query<ViolationRow>(
       `SELECT violationid, buildingid, violation_class, category, outcome, status,
@@ -102,6 +103,10 @@ export async function buildReport(req: ReportRequest): Promise<Report> {
        LIMIT ${VIOLATION_LIMIT}`,
       [bbl],
     ),
+    query<{ n: string }>(
+      `SELECT count(*)::text AS n FROM aptscore.violation_scored WHERE bbl = $1`,
+      [bbl],
+    ),
     loadSources(),
     landlordPortfolio(bbl).catch(() => null),
     // Independent of the violation data: a building we hold no HPD records for
@@ -109,6 +114,7 @@ export async function buildReport(req: ReportRequest): Promise<Report> {
     nearbyLocation(req.suggestion.lat, req.suggestion.lon).catch(() => null),
   ]);
   const metricsRow = metricsRows[0];
+  const totalOnFile = Number(totalRows[0]?.n ?? violationRows.length);
 
   const notices: DataQualityNotice[] = [];
   const metrics = metricsRow ? toMetrics(metricsRow, notices) : null;
@@ -239,6 +245,8 @@ export async function buildReport(req: ReportRequest): Promise<Report> {
     violations: {
       unit: unitViolations,
       building: unit ? all.filter((v) => !matchesUnit(v.apartment, unit)) : all,
+      totalOnFile,
+      truncated: totalOnFile > all.length,
     },
     location,
     landlord,

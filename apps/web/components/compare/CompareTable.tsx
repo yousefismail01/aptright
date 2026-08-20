@@ -50,9 +50,15 @@ export function CompareTable({
       label: 'Compared with the neighbourhood',
       value: (r) => {
         const p = r?.metrics?.worseThanPctNta;
-        return p === null || p === undefined
-          ? <span className="text-ink-faint">—</span>
-          : <>heavier than <strong>{p}%</strong><span className="block text-xs text-ink-faint">{r?.metrics?.nta}</span></>;
+        if (p === null || p === undefined) return <span className="text-ink-faint">—</span>;
+        return (
+          <>
+            {p === 0 ? <strong className="text-good">lightest here</strong>
+              : p === 100 ? <strong className="text-signal">heaviest here</strong>
+                : <>heavier than <strong>{p}%</strong></>}
+            <span className="block text-xs text-ink-faint">{r?.metrics?.nta}</span>
+          </>
+        );
       },
       rank: (r) => r?.metrics?.worseThanPctNta ?? null,
       better: 'lower',

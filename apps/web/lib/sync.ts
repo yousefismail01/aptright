@@ -51,21 +51,36 @@ const DEFAULT_BUDGET_MS = 240_000;
 const COLD_START_LOOKBACK_DAYS = 7;
 
 /**
- * `$select=:*,*` is load-bearing: Socrata omits system fields by default, so
- * without the `:*` the rows come back with no `:updated_at`, the cursor never
- * advances, and the sync silently re-fetches the same window forever while
- * reporting success. Exported so a test can hold that requirement in place.
+ * Build one page request.
+ *
+ * TWO THINGS HERE ARE LOAD-BEARING, both learned the hard way.
+ *
+ * 1. `$select=:*,*`. Socrata omits system fields by default, so without the
+ *    `:*` the rows arrive with no `:updated_at`, the cursor never advances, and
+ *    the sync re-fetches the same window forever while reporting success.
+ *
+ * 2. The cursor is the PAIR (:updated_at, :id), not the timestamp alone. This
+ *    dataset is rewritten in bulk, so one timestamp can cover millions of rows
+ *    -- 6,012,808 at a single value. Paging on the timestamp alone means any
+ *    page boundary landing inside such a block skips every remaining row that
+ *    shares it. :id is unique and orderable, so the pair is a total order and
+ *    no group can be split.
  */
 export function buildSyncUrl(
   watermark: string,
   pageSize: number,
   boroughId = BOROUGH,
+  watermarkId: string | null = null,
 ): string {
-  const where =
-    `:updated_at > '${watermark.replace(/Z$/, '')}'` +
-    (boroughId ? ` AND boroid = '${boroughId}'` : '');
+  const ts = watermark.replace(/Z$/, '');
+  const cursor = watermarkId
+    ? `(:updated_at > '${ts}' OR (:updated_at = '${ts}' AND :id > '${watermarkId}'))`
+    : `:updated_at > '${ts}'`;
+  const where = cursor + (boroughId ? ` AND boroid = '${boroughId}'` : '');
   return (
-    `${SODA}?$limit=${pageSize}&$order=:updated_at&$select=${encodeURIComponent(':*,*')}` +
+    `${SODA}?$limit=${pageSize}` +
+    `&$order=${encodeURIComponent(':updated_at,:id')}` +
+    `&$select=${encodeURIComponent(':*,*')}` +
     `&$where=${encodeURIComponent(where)}`
   );
 }
@@ -83,13 +98,14 @@ export interface SyncResult {
 export async function syncViolations(budgetMs = DEFAULT_BUDGET_MS): Promise<SyncResult> {
   const startedAt = Date.now();
 
-  const [state] = await query<{ watermark: Date }>(
-    `SELECT watermark FROM aptscore.sync_state WHERE dataset = $1`,
+  const [state] = await query<{ watermark: Date; watermark_id: string | null }>(
+    `SELECT watermark, watermark_id FROM aptscore.sync_state WHERE dataset = $1`,
     [DATASET],
   );
   let watermark =
     state?.watermark.toISOString() ??
     new Date(Date.now() - COLD_START_LOOKBACK_DAYS * 86_400_000).toISOString();
+  let watermarkId: string | null = state?.watermark_id ?? null;
 
   const touched = new Set<string>();
   let rowsSynced = 0;
@@ -104,7 +120,7 @@ export async function syncViolations(budgetMs = DEFAULT_BUDGET_MS): Promise<Sync
 
     // Ordering by :updated_at is what makes the watermark meaningful: each page
     // is strictly newer than the last, so stopping anywhere is safe to resume.
-    const url = buildSyncUrl(watermark, PAGE_SIZE);
+    const url = buildSyncUrl(watermark, PAGE_SIZE, BOROUGH, watermarkId);
 
     const res = await fetch(url, {
       headers: {
@@ -134,14 +150,17 @@ export async function syncViolations(budgetMs = DEFAULT_BUDGET_MS): Promise<Sync
     // Advance past the newest row we actually stored. Taken from the data, not
     // from our clock -- a local clock would skip rows whenever the city
     // publishes late or the job runs early.
-    const last = rows[rows.length - 1] as { ':updated_at'?: string } | undefined;
+    const last = rows[rows.length - 1] as
+      { ':updated_at'?: string; ':id'?: string } | undefined;
     const cursor = last?.[':updated_at'];
-    if (!cursor) {
+    const cursorId = last?.[':id'];
+    if (!cursor || !cursorId) {
       // Should be unreachable given $select above. Failing loudly beats looping
       // on the same page or, worse, reporting a successful no-op sync.
-      throw new Error('Socrata returned rows without :updated_at; cannot advance cursor');
+      throw new Error('Socrata returned rows without :updated_at/:id; cannot advance cursor');
     }
     watermark = cursor;
+    watermarkId = cursorId;
 
     if (rows.length < PAGE_SIZE) break; // caught up
   }
@@ -170,14 +189,16 @@ export async function syncViolations(budgetMs = DEFAULT_BUDGET_MS): Promise<Sync
   }
 
   await query(
-    `INSERT INTO aptscore.sync_state (dataset, watermark, last_run_at, rows_synced, incomplete)
-     VALUES ($1, $2, now(), $3, $4)
+    `INSERT INTO aptscore.sync_state
+       (dataset, watermark, watermark_id, last_run_at, rows_synced, incomplete)
+     VALUES ($1, $2, $3, now(), $4, $5)
      ON CONFLICT (dataset) DO UPDATE
        SET watermark = EXCLUDED.watermark,
+           watermark_id = EXCLUDED.watermark_id,
            last_run_at = EXCLUDED.last_run_at,
            rows_synced = EXCLUDED.rows_synced,
            incomplete = EXCLUDED.incomplete`,
-    [DATASET, watermark, rowsSynced, incomplete],
+    [DATASET, watermark, watermarkId, rowsSynced, incomplete],
   );
 
   // Keep the report's freshness badge honest about what the city published.

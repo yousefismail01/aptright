@@ -18,8 +18,14 @@ const PAGE_SIZE = 25;
  * closed paint citations.
  */
 export function ViolationsTable({
-  violations, title, emptyMessage,
-}: { violations: ViolationRecord[]; title: string; emptyMessage: string }) {
+  violations, title, emptyMessage, totalOnFile,
+}: {
+  violations: ViolationRecord[];
+  title: string;
+  emptyMessage: string;
+  /** Total on file, when more exist than were returned. */
+  totalOnFile?: number;
+}) {
   const headingId = `vt-${title.replace(/\W+/g, '-').toLowerCase()}`;
   const [openOnly, setOpenOnly] = useState(false);
   const [page, setPage] = useState(0);
@@ -63,6 +69,21 @@ export function ViolationsTable({
           </span>
         </div>
       </div>
+
+      {totalOnFile !== undefined && totalOnFile > violations.length && (
+        <p className="border-b border-rule bg-paper-sunk/50 px-6 py-2.5 text-xs text-ink-soft">
+          Showing the {violations.length.toLocaleString()} most recent of{' '}
+          {totalOnFile.toLocaleString()} on file. Older records are on{' '}
+          <a
+            href="https://hpdonline.nyc.gov"
+            target="_blank"
+            rel="noreferrer"
+            className="underline decoration-rule underline-offset-2 hover:decoration-ink"
+          >
+            HPD Online
+          </a>.
+        </p>
+      )}
 
       {filtered.length === 0 ? (
         <p className="px-6 py-6 text-sm text-ink-soft">
