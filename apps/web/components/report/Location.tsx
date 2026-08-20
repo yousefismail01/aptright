@@ -111,10 +111,8 @@ export function Location({ location }: { location: LocationContext }) {
       )}
 
       <p className="mt-5 border-t border-rule pt-4 text-xs leading-relaxed text-ink-faint">
-        Walk times are estimated from straight-line distance with an allowance for the street
-        grid — they are not routed directions, and they do not account for hills, crossings, or
-        which entrance is open. Elevator entrances are taken from the MTA entrance feed and are
-        not a certification of step-free access.
+        Walk times are estimates from straight-line distance, not routed directions. Elevator
+        entrances come from the MTA feed and aren&rsquo;t a guarantee of step-free access.
       </p>
     </section>
   );

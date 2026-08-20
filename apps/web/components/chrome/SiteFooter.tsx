@@ -6,8 +6,8 @@ export function SiteFooter() {
       <div className="mx-auto max-w-5xl px-5 py-10">
         <div className="flex flex-wrap items-start justify-between gap-8">
           <p className="max-w-measure text-sm leading-relaxed text-ink-soft">
-            AptRight reports what New York City&rsquo;s own housing records say, with the dates
-            they say it. It does not rate landlords, and it is not legal advice.
+            What New York City&rsquo;s housing records say, with dates. Not a rating of any
+            landlord, and not legal advice.
           </p>
           <nav className="flex flex-col gap-2 text-sm">
             <Link href="/compare" className="text-ink-soft underline-offset-4 hover:text-ink hover:underline">

@@ -33,8 +33,7 @@ export function ShareBar({ report }: { report: Report }) {
         <div>
           <p className="text-sm font-medium">Deciding between a few places?</p>
           <p className="mt-0.5 text-sm text-ink-faint">
-            Put {shortLabel} side by side with others, or send this report on — the link opens
-            exactly what you are looking at.
+            The link opens exactly what you&rsquo;re looking at.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

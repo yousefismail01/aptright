@@ -60,9 +60,8 @@ export function Landlord({ landlord }: { landlord: LandlordPortfolio }) {
 
       {cureRate !== null && (
         <p className="mt-4 text-[0.95rem] leading-relaxed">
-          Across every building in this portfolio, {Math.round(cureRate * 100)}% of violations were
-          corrected before the city&rsquo;s deadline, out of {cureRateN.toLocaleString()} where the
-          deadline has passed.
+          {Math.round(cureRate * 100)}% of violations across this portfolio were fixed before the
+          city&rsquo;s deadline, of {cureRateN.toLocaleString()} where the deadline has passed.
         </p>
       )}
 
@@ -94,11 +93,10 @@ export function Landlord({ landlord }: { landlord: LandlordPortfolio }) {
       )}
 
       <p className="mt-5 border-t border-rule pt-4 text-xs leading-relaxed text-ink-faint">
-        Grouped by the head officer each building&rsquo;s HPD registration names — the individual
-        the city requires every owner, including an LLC, to identify. Buildings are matched by that
-        name alone, so two people with the same name appear as one portfolio, and one person
-        registered under two spellings appears as two. It shows who the filings point to, not who
-        holds title.
+        Grouped by the head officer named on each building&rsquo;s HPD registration — the person
+        the city requires every owner, including an LLC, to identify. Matched by name alone, so
+        same-named people merge and one person under two spellings splits. It shows who the filings
+        point to, not who holds title.
       </p>
     </section>
   );

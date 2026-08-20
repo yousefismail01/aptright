@@ -74,10 +74,9 @@ export function ScoreBar({
       )}
 
       <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-        Weighted by how serious each violation is, how recent, and whether it was ever fixed —
-        then divided by the number of apartments, so a big building is not punished for being big.
-        Based on {sub.violationsConsidered.toLocaleString()} violation
-        {sub.violationsConsidered === 1 ? '' : 's'} from the last ten years.
+        {sub.violationsConsidered.toLocaleString()} violation
+        {sub.violationsConsidered === 1 ? '' : 's'} from the last ten years, weighted by severity
+        and recency, then divided by apartment count.
       </p>
 
       {sub.topContributors.length > 0 && (
@@ -106,7 +105,7 @@ export function ScoreBar({
 
       {(pct === null || pct === undefined) && (
         <p className="eyebrow mt-5">
-          Too few comparable buildings nearby to rank this one
+          Too few nearby buildings to rank this one
         </p>
       )}
     </section>

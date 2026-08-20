@@ -56,7 +56,7 @@ export function RentStabilization({ stab }: { stab: Stab }) {
           charting library. */}
       {series.length > 1 && (
         <div className="mt-5">
-          <p className="eyebrow">Recorded on each year&rsquo;s tax bill</p>
+          <p className="eyebrow">On each year&rsquo;s tax bill</p>
           <ul className="mt-3 flex items-end gap-2">
             {series.map((s) => (
               <li key={s.year} className="flex flex-1 flex-col items-center gap-1.5">
@@ -86,10 +86,9 @@ export function RentStabilization({ stab }: { stab: Stab }) {
       {/* The single most important sentence on this card. */}
       <div className="mt-5 rounded-sm border border-dashed border-rule p-4">
         <p className="text-sm leading-relaxed text-ink-soft">
-          <strong className="text-ink">This describes the building, not an apartment.</strong>{' '}
-          A building can contain stabilized and market-rate apartments at the same time, and a
-          particular unit&rsquo;s status depends on its own rent history. Only the state can tell
-          you about a specific apartment — and it will, for free.
+          <strong className="text-ink">This is the building, not an apartment.</strong>{' '}
+          Buildings hold stabilized and market-rate units side by side, and a unit&rsquo;s status
+          depends on its own rent history. Only the state can tell you — free.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <a
@@ -99,7 +98,7 @@ export function RentStabilization({ stab }: { stab: Stab }) {
             className="rounded-sm border border-ink px-3.5 py-1.5 text-sm font-medium
                        transition-colors hover:bg-ink hover:text-paper"
           >
-            Ask HCR for this apartment&rsquo;s history ↗
+            Ask HCR about this apartment ↗
           </a>
           {sourceUrl && (
             <a

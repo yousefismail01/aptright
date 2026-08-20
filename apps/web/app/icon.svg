@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <!--
+    AptRight mark: a building punched out of an ink block, one window lit in
+    vermilion — the record you came to look at.
+
+    Square and heavily weighted on purpose. This has to survive at 16px in a
+    browser tab, where the wordmark's proportions collapse into mud, so the
+    shapes are few and the counters are wide.
+  -->
+  <rect width="32" height="32" rx="5" fill="#17150f"/>
+  <g fill="#f7f4ed">
+    <rect x="7"    y="7"    width="4.75" height="4.75"/>
+    <rect x="14.5" y="7"    width="4.75" height="4.75"/>
+    <rect x="7"    y="14.5" width="4.75" height="4.75"/>
+  </g>
+  <rect x="14.5" y="14.5" width="4.75" height="4.75" fill="#c1361f"/>
+  <!-- Ground floor, sitting on a baseline rather than bleeding into the
+       corner radius, which read as a clipping error at small sizes. -->
+  <path d="M7 22h12.25v6.5H7z" fill="#f7f4ed"/>
+  <rect x="12" y="25.25" width="2.5" height="3.25" fill="#17150f"/>
+</svg>

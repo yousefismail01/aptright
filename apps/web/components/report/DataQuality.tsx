@@ -10,7 +10,7 @@ export function DataQuality({ notices }: { notices: DataQualityNotice[] }) {
   return (
     <section aria-labelledby="dq-heading" className="rounded-sm border border-rule bg-paper-raised p-6 shadow-card">
       <h2 id="dq-heading" className="font-display text-xl">
-        What we know, and what we don&rsquo;t
+        What we don&rsquo;t know
       </h2>
       <ul className="mt-4 space-y-3">
         {notices.map((n, i) => (

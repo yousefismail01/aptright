@@ -22,7 +22,7 @@ export default function Home() {
         />
 
         <div className="relative mx-auto max-w-5xl px-5 pb-16 pt-14 md:pb-24 md:pt-20">
-          <p className="eyebrow rise">New York City · Public housing records</p>
+          <p className="eyebrow rise">New York City</p>
 
           <h1
             className="font-display mt-4 max-w-[16ch] text-[2.75rem] leading-[0.97] rise md:text-[4.5rem]"
@@ -47,14 +47,13 @@ export default function Home() {
           </div>
 
           <p className="mt-6 text-sm text-ink-faint rise" style={{ animationDelay: '160ms' }}>
-            Free, no account. Try{' '}
+            Free. Try{' '}
             <Link
               href="/report?bbl=1020780011&label=543+WEST+146+STREET%2C+New+York%2C+NY%2C+USA&lat=40.826817&lon=-73.948861&bin=1061959"
               className="underline decoration-rule underline-offset-4 hover:text-ink"
             >
               a building with a heavy record
-            </Link>{' '}
-            to see what a report looks like.
+            </Link>.
           </p>
         </div>
       </section>
@@ -70,25 +69,19 @@ export default function Home() {
             {
               n: '01',
               title: 'Whether it is falling apart',
-              body:
-                'Open violations from HPD, weighted by how serious they are and how recent. '
-                + 'Lead paint and no heat count for far more than a scuffed wall.',
+              body: 'Open violations, weighted by severity and how recent. Lead paint counts for more than a scuffed wall.',
               foot: 'HPD Housing Maintenance Code violations',
             },
             {
               n: '02',
               title: 'Whether anyone fixes it',
-              body:
-                'The share of violations the owner corrected before the city’s deadline. '
-                + 'Two buildings with the same violation count can be completely different places to live.',
+              body: 'How often the owner fixes things before the city’s deadline. Same violation count, very different buildings.',
               foot: 'Correction deadlines, Classes A / B / C',
             },
             {
               n: '03',
               title: 'How you would actually get around',
-              body:
-                'Which trains are near, how far each station really is, and the parks within '
-                + 'walking distance — measured from the door, not the neighbourhood.',
+              body: 'Which trains, how far, and the parks nearby — measured from the door, not the neighbourhood.',
               foot: 'MTA station entrances · NYC Parks',
             },
           ].map((c) => (
@@ -117,9 +110,8 @@ export default function Home() {
                 We don’t rate landlords.
               </h2>
               <p className="mt-5 max-w-measure leading-relaxed text-ink-soft">
-                Everything here comes from the city&rsquo;s own files, with the date attached and a
-                link to the source. Where the records are thin, the report says so instead of
-                guessing.
+                Every figure comes from the city&rsquo;s files, dated and linked. Where the record
+                is thin, we say so.
               </p>
               <Link
                 href="/how-it-works"
@@ -132,14 +124,14 @@ export default function Home() {
 
             <ul className="space-y-4">
               {[
-                ['A building we have no records for is never scored well.',
-                 'It reads “not found in HPD records”, because that is a different thing from a clean record.'],
-                ['A repair rate from three violations is not shown at all.',
-                 'Too small a sample to say anything about a named business, so we suppress it.'],
-                ['Violations the city withdrew do not count against a building.',
-                 'HPD dismisses about 29% of what it issues. A dismissal is not a repair, and it is not a black mark.'],
-                ['Every number links to the record it came from.',
-                 'If you would not take our word for it, you should not have to.'],
+                ['No records is not a clean record.',
+                 'We say “not found”, and refuse to score it.'],
+                ['A repair rate from three violations is hidden.',
+                 'Too small a sample to publish about a named business.'],
+                ['Withdrawn violations don’t count.',
+                 'The city dismisses 29% of what it issues. That’s not a repair, and not a black mark.'],
+                ['Every number links to its source.',
+                 'You shouldn’t have to take our word for it.'],
               ].map(([head, sub]) => (
                 <li key={head} className="flex gap-3.5 rounded-sm bg-paper-raised p-4 shadow-card">
                   <span aria-hidden className="font-record mt-0.5 text-signal">§</span>
@@ -158,8 +150,7 @@ export default function Home() {
       <section className="mx-auto max-w-5xl px-5 py-20 text-center">
         <h2 className="font-display text-3xl md:text-4xl">Looking at a place this week?</h2>
         <p className="mx-auto mt-4 max-w-measure text-ink-soft">
-          It takes about fifteen seconds, and it is the cheapest due diligence available on a
-          lease you will sign for a year.
+          Fifteen seconds, on a lease you&rsquo;ll sign for a year.
         </p>
         <div className="mx-auto mt-8 max-w-xl text-left">
           <SearchBox />
