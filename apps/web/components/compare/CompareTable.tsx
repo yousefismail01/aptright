@@ -1,0 +1,211 @@
+import Link from 'next/link';
+import type { Report } from '@aptscore/contracts';
+import type { CompareEntry } from '../../lib/compare-params';
+
+const STAB_LABEL: Record<string, string> = {
+  registered: 'Recorded stabilized',
+  none_recorded: 'None recorded',
+  likely: 'Likely stabilized',
+  possible: 'Possible',
+  unlikely: 'Unlikely',
+  unknown: 'Unknown',
+};
+
+/**
+ * A comparison is only useful if the reader can see which column is better at a
+ * glance, so each row marks its own best value rather than leaving four numbers
+ * to be mentally diffed. Rows where "best" is not meaningful -- the owner's
+ * name, the nearest station -- are left unmarked rather than given a fake
+ * winner.
+ */
+export function CompareTable({
+  entries, reports, loading, onRemove,
+}: {
+  entries: CompareEntry[];
+  reports: Record<string, Report | null>;
+  loading: boolean;
+  onRemove: (bbl: string) => void;
+}) {
+  const cols = entries.map((e) => ({ entry: e, report: reports[e.bbl] ?? null }));
+
+  const rows: {
+    label: string;
+    value: (r: Report | null) => React.ReactNode;
+    /** Higher or lower wins; omit when there is no better answer. */
+    rank?: (r: Report | null) => number | null;
+    better?: 'higher' | 'lower';
+  }[] = [
+    {
+      label: 'Condition score',
+      value: (r) => {
+        const v = r?.score?.subScores.buildingCondition.value;
+        return v === null || v === undefined
+          ? <span className="text-ink-faint">not scored</span>
+          : <span className="font-display text-3xl">{v}</span>;
+      },
+      rank: (r) => r?.score?.subScores.buildingCondition.value ?? null,
+      better: 'higher',
+    },
+    {
+      label: 'Compared with the neighbourhood',
+      value: (r) => {
+        const p = r?.metrics?.worseThanPctNta;
+        return p === null || p === undefined
+          ? <span className="text-ink-faint">—</span>
+          : <>heavier than <strong>{p}%</strong><span className="block text-xs text-ink-faint">{r?.metrics?.nta}</span></>;
+      },
+      rank: (r) => r?.metrics?.worseThanPctNta ?? null,
+      better: 'lower',
+    },
+    {
+      label: 'Open hazardous violations',
+      value: (r) => {
+        const m = r?.metrics;
+        if (!m) return <span className="text-ink-faint">—</span>;
+        const n = m.openViolationsB + m.openViolationsC;
+        return <span className={n > 0 ? 'text-signal' : 'text-good'}>{n}</span>;
+      },
+      rank: (r) => r?.metrics ? r.metrics.openViolationsB + r.metrics.openViolationsC : null,
+      better: 'lower',
+    },
+    {
+      label: 'Fixed by the deadline',
+      value: (r) => {
+        const c = r?.metrics?.cureRate;
+        return c === null || c === undefined
+          ? <span className="text-ink-faint">too few to say</span>
+          : <>{Math.round(c * 100)}%<span className="block text-xs text-ink-faint">of {r?.metrics?.cureRateN.toLocaleString()}</span></>;
+      },
+      rank: (r) => r?.metrics?.cureRate ?? null,
+      better: 'higher',
+    },
+    {
+      label: 'Rent stabilization',
+      value: (r) => {
+        const s = r?.rentStabilization;
+        if (!s) return <span className="text-ink-faint">—</span>;
+        return (
+          <>
+            {STAB_LABEL[s.status]}
+            {s.latestUnits !== null && s.latestUnits > 0 && (
+              <span className="block text-xs text-ink-faint">
+                {s.latestUnits} of {s.totalUnits ?? '?'} in {s.latestYear}
+              </span>
+            )}
+          </>
+        );
+      },
+    },
+    {
+      label: 'Nearest train',
+      value: (r) => {
+        const s = r?.location?.stations[0];
+        if (!s) return <span className="text-ink-faint">—</span>;
+        return (
+          <>
+            {s.routes.join(' ')}
+            <span className="block text-xs text-ink-faint">
+              {s.stopName} · ~{s.walkMinutes} min
+            </span>
+          </>
+        );
+      },
+    },
+    {
+      label: 'Lines within a walk',
+      value: (r) => r?.location ? r.location.linesNearby.length : <span className="text-ink-faint">—</span>,
+      rank: (r) => r?.location?.linesNearby.length ?? null,
+      better: 'higher',
+    },
+    {
+      label: 'Owner on file',
+      value: (r) => {
+        const m = r?.metrics;
+        if (!m?.headOfficerName) return <span className="text-ink-faint">not registered</span>;
+        return (
+          <>
+            <span className="block truncate">{m.headOfficerName}</span>
+            {r?.landlord && r.landlord.buildingCount > 1 && (
+              <span className="block text-xs text-ink-faint">
+                named on {r.landlord.buildingCount} buildings
+              </span>
+            )}
+          </>
+        );
+      },
+    },
+    {
+      label: 'Built',
+      value: (r) => r?.metrics?.yearBuilt ?? <span className="text-ink-faint">—</span>,
+    },
+  ];
+
+  function bestIndex(row: (typeof rows)[number]): number | null {
+    if (!row.rank || !row.better) return null;
+    const vals = cols.map((c) => row.rank!(c.report));
+    const present = vals.filter((v): v is number => v !== null);
+    if (present.length < 2) return null;
+    const target = row.better === 'higher' ? Math.max(...present) : Math.min(...present);
+    // A tie has no winner worth highlighting.
+    if (present.filter((v) => v === target).length > 1) return null;
+    return vals.findIndex((v) => v === target);
+  }
+
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[640px] border-collapse text-sm">
+        <caption className="sr-only">Buildings compared side by side</caption>
+        <thead>
+          <tr>
+            <th scope="col" className="w-44 border-b border-rule px-3 py-3 text-left align-bottom">
+              <span className="eyebrow">Building</span>
+            </th>
+            {cols.map((c) => (
+              <th
+                key={c.entry.bbl}
+                scope="col"
+                className="border-b border-rule px-3 py-3 text-left align-bottom"
+              >
+                <span className="font-display block text-lg leading-tight">
+                  {c.entry.label.replace(/,\s*(New York|Bronx|Brooklyn|Queens|Staten Island).*$/i, '')}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onRemove(c.entry.bbl)}
+                  className="mt-1 text-xs text-ink-faint underline underline-offset-2 hover:text-signal"
+                >
+                  remove
+                </button>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => {
+            const best = bestIndex(row);
+            return (
+              <tr key={row.label} className="border-b border-rule last:border-b-0">
+                <th scope="row" className="px-3 py-4 text-left align-top font-normal text-ink-soft">
+                  {row.label}
+                </th>
+                {cols.map((c, i) => (
+                  <td
+                    key={c.entry.bbl}
+                    className={`px-3 py-4 align-top ${best === i ? 'bg-good-soft' : ''}`}
+                  >
+                    {loading && !c.report
+                      ? <span className="block h-5 w-16 animate-pulse rounded-sm bg-paper-sunk" />
+                      : row.value(c.report)}
+                    {best === i && (
+                      <span className="eyebrow mt-1 block !text-[0.55rem] !text-good">best here</span>
+                    )}
+                  </td>
+                ))}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}

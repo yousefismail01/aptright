@@ -12,6 +12,7 @@ import { query } from "./db";
 import { cacheGet, cacheSet } from "./cache";
 import { nearbyLocation } from "./location";
 import { landlordPortfolio } from "./landlord";
+import { rentStabilization } from "./stabilization";
 
 const CACHE_TTL_SECONDS = 60 * 60 * 24;
 /** Bound the per-request row count; the score decays old violations to nothing anyway. */
@@ -103,6 +104,7 @@ export async function buildReport(req: ReportRequest): Promise<Report> {
   // still has trains and parks near it, and that is genuinely useful.
   const landlord = await landlordPortfolio(bbl).catch(() => null);
 
+
   const location = await nearbyLocation(
     req.suggestion.lat,
     req.suggestion.lon,
@@ -121,6 +123,14 @@ export async function buildReport(req: ReportRequest): Promise<Report> {
         "That is not a clean record -- it means we could not find it at all.",
     });
   }
+
+  // Needs `metrics` for the PLUTO fallback (year built, unit count), so it runs
+  // after the metrics row is shaped.
+  const stabilization = metrics
+    ? await rentStabilization(
+        bbl, metrics.yearBuilt, metrics.unitCountRes, metrics.buildingClass,
+      ).catch(() => null)
+    : null;
 
   const all = violationRows.map((r) => toViolation(r));
   const unitViolations = unit ? all.filter((v) => matchesUnit(v.apartment, unit)) : [];
@@ -228,6 +238,7 @@ export async function buildReport(req: ReportRequest): Promise<Report> {
     },
     location,
     landlord,
+    rentStabilization: stabilization,
     dataQuality: notices,
     sources,
   };

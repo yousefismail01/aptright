@@ -90,6 +90,28 @@ export default function HowItWorks() {
         </p>
       </Section>
 
+      <Section id="stabilization" eyebrow="Rent regulation" title="What we can and cannot tell you about stabilization">
+        <p>
+          There is no public list of which individual apartments are rent stabilized. What does
+          exist is better than a guess: the Department of Finance prints the number of stabilized
+          units on each building&rsquo;s annual tax bill, and those figures are extracted into a
+          public dataset with a link to every source document.
+        </p>
+        <p>
+          So where we have it, we report a fact — <em>&ldquo;the 2024 tax bill recorded 41
+          stabilized apartments out of 43&rdquo;</em> — and show how that number has moved since
+          2018, because a falling count is what deregulation looks like in the record. Where we
+          do not, we fall back to the standard inference from the building&rsquo;s age and size,
+          and label it as one.
+        </p>
+        <p>
+          <strong className="text-ink">None of this tells you about a specific apartment.</strong>{' '}
+          A building can hold stabilized and market-rate units side by side, and a unit&rsquo;s
+          status depends on its own rent history. Only New York State can answer that, and it will
+          for free — every report links you there.
+        </p>
+      </Section>
+
       <Section id="limits" eyebrow="Plainly" title="What this is not">
         <ul className="space-y-3">
           {[
@@ -119,6 +141,7 @@ export default function HowItWorks() {
             ['HPD violations', 'Every housing maintenance violation, its class, and whether it was corrected on time.', 'https://data.cityofnewyork.us/Housing-Development/Housing-Maintenance-Code-Violations/wvxf-dwi5'],
             ['HPD registrations & contacts', 'Who the city has on file as the owner or managing agent.', 'https://data.cityofnewyork.us/Housing-Development/Registration-Contacts/feu5-w2e2'],
             ['PLUTO', 'Apartment counts, year built, floors — the denominator for everything per-unit.', 'https://data.cityofnewyork.us/City-Government/Primary-Land-Use-Tax-Lot-Output-PLUTO-/64uk-42ks'],
+            ['Rent-stabilized unit counts', 'The number of stabilized apartments printed on each building\u2019s annual Department of Finance tax bill, extracted by JustFix with a link to every source document.', 'https://github.com/nycdb/nycdb'],
             ['MTA station entrances', 'Every subway entrance, and which trains serve it.', 'https://data.ny.gov/Transportation/MTA-Subway-Entrances-and-Exits/i9wp-a4ja'],
             ['NYC Parks properties', 'Park boundaries, used to measure distance to the nearest edge.', 'https://data.cityofnewyork.us/Recreation/Parks-Properties/enfh-gkve'],
           ].map(([name, what, href]) => (

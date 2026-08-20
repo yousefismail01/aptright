@@ -10,6 +10,9 @@ export function SiteFooter() {
             they say it. It does not rate landlords, and it is not legal advice.
           </p>
           <nav className="flex flex-col gap-2 text-sm">
+            <Link href="/compare" className="text-ink-soft underline-offset-4 hover:text-ink hover:underline">
+              Compare buildings
+            </Link>
             <Link href="/how-it-works" className="text-ink-soft underline-offset-4 hover:text-ink hover:underline">
               How it works
             </Link>

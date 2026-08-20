@@ -190,6 +190,30 @@ export interface LandlordPortfolio {
   notableBuildings: PortfolioBuilding[];
 }
 
+export interface StabilizationReason {
+  tone: 'positive' | 'neutral' | 'negative' | 'warning';
+  text: string;
+}
+
+/**
+ * Building-level rent stabilization evidence. Never a claim about one
+ * apartment: a building can hold stabilized and market-rate units at once, and
+ * a unit's status depends on its own rent history.
+ */
+export interface RentStabilization {
+  status: 'registered' | 'none_recorded' | 'likely' | 'possible' | 'unlikely' | 'unknown';
+  latestUnits: number | null;
+  latestYear: number | null;
+  totalUnits: number | null;
+  peakUnits: number | null;
+  declineSincePeak: number | null;
+  /** The DOF Statement of Account the figure was read from. */
+  sourceUrl: string | null;
+  reasons: StabilizationReason[];
+  series: { year: number; units: number }[];
+  buildingClass: string | null;
+}
+
 export interface LocationContext {
   stations: NearbyStation[];
   parks: NearbyPark[];
@@ -216,6 +240,7 @@ export interface Report {
   location: LocationContext | null;
   /** null when HPD names no head officer, or names one for this building only. */
   landlord: LandlordPortfolio | null;
+  rentStabilization: RentStabilization | null;
   dataQuality: DataQualityNotice[];
   sources: DatasetVersion[];
 }

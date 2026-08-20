@@ -9,6 +9,7 @@ import { RedFlags } from '../../components/report/RedFlags';
 import { ScoreBar } from '../../components/report/ScoreBar';
 import { Location } from '../../components/report/Location';
 import { Landlord } from '../../components/report/Landlord';
+import { RentStabilization } from '../../components/report/RentStabilization';
 import { ViolationsTable } from '../../components/report/ViolationsTable';
 import { DataQuality } from '../../components/report/DataQuality';
 import { Sources } from '../../components/report/Sources';
@@ -107,6 +108,9 @@ export function ReportView() {
                     nta={report.metrics?.nta}
                     sampleSize={report.metrics?.ntaSampleSize}
                   />
+                )}
+                {report.rentStabilization && (
+                  <RentStabilization stab={report.rentStabilization} />
                 )}
                 {report.landlord && <Landlord landlord={report.landlord} />}
                 {report.location && <Location location={report.location} />}

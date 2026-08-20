@@ -10,6 +10,13 @@ export function SiteHeader() {
         </Link>
         <nav className="flex items-center gap-5 text-sm">
           <Link
+            href="/compare"
+            className="hidden text-ink-soft underline-offset-4 transition-colors
+                       hover:text-ink hover:underline sm:inline"
+          >
+            Compare
+          </Link>
+          <Link
             href="/how-it-works"
             className="hidden text-ink-soft underline-offset-4 transition-colors
                        hover:text-ink hover:underline sm:inline"

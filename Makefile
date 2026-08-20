@@ -26,6 +26,8 @@ etl-update: ## Refresh from the city: re-download everything, reload, rebuild
 
 etl-load: ## Load downloaded CSVs into Postgres
 	./etl/load_pluto.sh
+	DATABASE_URL="postgres://$$(whoami)@127.0.0.1:5432/aptscore" ./etl/load_rentstab.sh
+	DATABASE_URL="postgres://$$(whoami)@127.0.0.1:5432/aptscore" node scripts/load-location.mjs
 	./etl/load.sh hpd_registrations
 	./etl/load.sh hpd_violations
 
