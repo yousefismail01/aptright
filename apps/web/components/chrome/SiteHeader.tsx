@@ -5,7 +5,7 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-30 border-b border-rule bg-paper/85 backdrop-blur-sm">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-6 px-5 py-3.5">
-        <Link href="/" className="group" aria-label="AptScore home">
+        <Link href="/" className="group" aria-label="AptRight home">
           <Wordmark className="transition-opacity group-hover:opacity-70" />
         </Link>
         <nav className="flex items-center gap-5 text-sm">

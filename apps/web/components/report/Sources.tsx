@@ -27,7 +27,7 @@ export function Sources({ sources }: { sources: DatasetVersion[] }) {
         </ul>
       )}
       <p className="mt-5 border-t border-rule pt-4 text-xs leading-relaxed text-ink-faint">
-        AptScore reports what public records say, with the dates they say it. It does not assess
+        AptRight reports what public records say, with the dates they say it. It does not assess
         landlords, and it is not legal advice. Records can be incomplete or out of date — check
         HPD Online before making a decision.
       </p>

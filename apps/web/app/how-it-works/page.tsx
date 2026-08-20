@@ -3,10 +3,10 @@ import Link from 'next/link';
 import { SearchBox } from '../../components/SearchBox';
 
 export const metadata: Metadata = {
-  title: 'How AptScore works — methodology and sources',
+  title: 'How AptRight works — methodology and sources',
   description:
     'How the building condition score is calculated, which city datasets it uses, '
-    + 'and what AptScore deliberately does not claim.',
+    + 'and what AptRight deliberately does not claim.',
 };
 
 function Section({

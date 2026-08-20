@@ -4,15 +4,19 @@ import { SiteHeader } from '../components/chrome/SiteHeader';
 import { SiteFooter } from '../components/chrome/SiteFooter';
 
 export const metadata: Metadata = {
-  title: 'AptScore — what the city knows about a NYC apartment',
+  metadataBase: new URL('https://aptright.com'),
+  title: 'AptRight — what the city knows about a NYC apartment',
   description:
     'Enter a New York City address and see the housing records the city already holds: '
     + 'open violations, how fast the landlord fixes things, and which trains are nearby.',
   openGraph: {
-    title: 'AptScore',
+    title: 'AptRight',
     description: 'What the city knows about a NYC apartment, before you sign.',
     type: 'website',
+    url: 'https://aptright.com',
+    siteName: 'AptRight',
   },
+  twitter: { card: 'summary_large_image', title: 'AptRight' },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

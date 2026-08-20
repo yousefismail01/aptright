@@ -18,7 +18,7 @@ export function Wordmark({ className = '' }: { className?: string }) {
         <rect x="4" y="15" width="8" height="7" fill="var(--paper)" />
         <rect x="7" y="18" width="2" height="4" fill="var(--ink)" />
       </svg>
-      <span className="font-display text-[1.35rem] leading-none tracking-tight">AptScore</span>
+      <span className="font-display text-[1.35rem] leading-none tracking-tight">AptRight</span>
     </span>
   );
 }
