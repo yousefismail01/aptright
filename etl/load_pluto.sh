@@ -12,6 +12,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 set -a; . ./nycdb.env; set +a
+. ./manifest.sh
 
 CSV="$(pwd)/${DATA_DIR:-./data}/pluto_latest.csv"
 CSV="${CSV/.\//}"
@@ -51,12 +52,6 @@ DROP TABLE aptscore.pluto_raw;
 ANALYZE aptscore.pluto;
 SQL
 
-"${PSQL[@]}" -c "INSERT INTO aptscore.dataset_versions (dataset, source_url, row_count, loaded_at)
-  SELECT 'pluto_latest',
-         'https://data.cityofnewyork.us/api/views/64uk-42ks/rows.csv?accessType=DOWNLOAD',
-         count(*), now()
-  FROM aptscore.pluto
-  ON CONFLICT (dataset) DO UPDATE
-    SET row_count = EXCLUDED.row_count, loaded_at = EXCLUDED.loaded_at;"
+./record_version.sh pluto_latest
 
 echo "[$(date +%H:%M:%S)] PLUTO loaded: $("${PSQL[@]}" -tAc 'SELECT count(*) FROM aptscore.pluto') rows"

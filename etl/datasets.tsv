@@ -1,0 +1,14 @@
+# The single source of truth for what we ingest. download.sh and load.sh both
+# read this, so a Socrata ID is never duplicated across scripts.
+#
+# name<TAB>socrata_id<TAB>table<TAB>header_check<TAB>nycdb_dataset
+#
+# header_check   a column name that must appear in the downloaded CSV header;
+#                Socrata can return a truncated stream with exit code 0.
+# nycdb_dataset  which `nycdb --load` target produces this table, or "-" when
+#                we load it ourselves. Note hpd_registrations produces TWO
+#                tables, which is why this column exists.
+pluto_latest	64uk-42ks	aptscore.pluto	unitsres	-
+hpd_registrations	tesw-yqqr	public.hpd_registrations	registrationid	hpd_registrations
+hpd_contacts	feu5-w2e2	public.hpd_contacts	registrationid	hpd_registrations
+hpd_violations	wvxf-dwi5	public.hpd_violations	violationid	hpd_violations

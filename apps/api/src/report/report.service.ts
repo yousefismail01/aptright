@@ -11,8 +11,24 @@ import { normalizeApartment, matchesUnit } from '../violations/apartment.js';
 const CACHE_TTL_SECONDS = 60 * 60 * 24;
 /** Bound the per-request row count; the score decays old violations to nothing anyway. */
 const VIOLATION_LIMIT = 1_000;
-/** A dataset older than this is flagged as stale in the UI. */
-const FRESHNESS_BUDGET_DAYS = 45;
+/**
+ * How old a dataset's *publication date* may be before we flag it as stale.
+ *
+ * Per-dataset, because the city publishes these on wildly different cadences.
+ * A single budget is wrong in both directions: 45 days would flag PLUTO on
+ * every report forever (it ships a few times a year, so it is normally months
+ * old and perfectly current), while letting HPD violations go three weeks
+ * without complaint even though they update daily. A staleness badge that
+ * cries wolf on every report teaches people to ignore it, which costs more
+ * than not having one.
+ */
+const FRESHNESS_BUDGET_DAYS: Record<string, number> = {
+  hpd_violations: 7,      // published daily
+  hpd_registrations: 60,  // rolls continuously as owners re-register
+  hpd_contacts: 60,
+  pluto_latest: 270,      // a few releases a year
+};
+const DEFAULT_FRESHNESS_BUDGET_DAYS = 60;
 
 interface MetricsRow {
   bbl: string; bin: string | null; in_pluto: boolean; in_hpd_registration: boolean;
@@ -85,10 +101,21 @@ export class ReportService {
                'Their absence does not mean no complaints were filed.',
     });
     for (const s of sources) {
-      if (s.dataAsOf && daysSince(s.dataAsOf) > FRESHNESS_BUDGET_DAYS) {
+      const budget = FRESHNESS_BUDGET_DAYS[s.dataset] ?? DEFAULT_FRESHNESS_BUDGET_DAYS;
+      if (s.dataAsOf === null) {
+        // We loaded it but could not establish when the city published it.
+        // Say so rather than implying it is current.
+        notices.push({
+          code: 'STALE_DATA', severity: 'info',
+          message: `We could not determine when the city last published ${s.dataset}, ` +
+                   `so we cannot tell you how current it is.`,
+        });
+      } else if (daysSince(s.dataAsOf) > budget) {
+        const days = Math.floor(daysSince(s.dataAsOf));
         notices.push({
           code: 'STALE_DATA', severity: 'warning',
-          message: `${s.dataset} data is from ${s.dataAsOf} and may be out of date.`,
+          message: `${s.dataset} was last published by the city on ${s.dataAsOf}, ` +
+                   `${days} days ago. Anything filed since then is not in this report.`,
         });
       }
     }

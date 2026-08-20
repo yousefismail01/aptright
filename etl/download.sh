@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 # Download one NYC Open Data CSV export, robustly.
 #
+# Usage: download.sh <dataset-name> [--force]
+#   --force  re-download even if the file is already present. THIS IS WHAT AN
+#            UPDATE NEEDS. Without it an existing file is kept, which is right
+#            for resuming an interrupted cold start and wrong for refreshing
+#            data -- see the note below.
+#
 # WHY NOT `nycdb --download`: Socrata generates these exports on the fly. They
 # arrive with no Content-Length, they do not honour Range requests (a byte-range
 # request returns 200 with the whole file, not 206), and they stall dead for
@@ -12,10 +18,15 @@
 # in parallel rather than in sequence.
 set -euo pipefail
 cd "$(dirname "$0")"
+. ./manifest.sh
 
-NAME="${1:?usage: download.sh <name> <socrata-id> <expected-header-substring>}"
-ID="${2:?}"
-EXPECT="${3:-}"
+NAME="${1:?usage: download.sh <dataset-name> [--force]}"
+FORCE=0
+[ "${2:-}" = "--force" ] && FORCE=1
+
+ID="$(manifest_field "$NAME" 2)"     || { echo "unknown dataset: $NAME" >&2; exit 1; }
+EXPECT="$(manifest_field "$NAME" 4)"
+
 DATA_DIR="${DATA_DIR:-./data}"
 MAX_ATTEMPTS="${MAX_ATTEMPTS:-8}"
 URL="https://data.cityofnewyork.us/api/views/${ID}/rows.csv?accessType=DOWNLOAD"
@@ -24,8 +35,14 @@ mkdir -p "$DATA_DIR"
 OUT="$DATA_DIR/${NAME}.csv"
 PART="$OUT.part"
 
-if [ -s "$OUT" ]; then
+# Keeping an existing file is only ever correct for resuming a cold start. If
+# you are refreshing, the whole point is to fetch data you do not have yet, so
+# `make etl-update` passes --force. Silently reusing a months-old CSV and then
+# stamping the report with today's date is the worst failure this ETL can have:
+# it looks exactly like a successful update.
+if [ -s "$OUT" ] && [ "$FORCE" -eq 0 ]; then
   echo "[$(date +%H:%M:%S)] $NAME: already present ($(du -h "$OUT" | cut -f1)), skipping"
+  echo "                    (pass --force, or run 'make etl-update', to re-download)"
   exit 0
 fi
 
@@ -41,6 +58,8 @@ for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
       echo "[$(date +%H:%M:%S)] $NAME: header missing '$EXPECT', retrying" >&2
       continue
     fi
+    # Replace the old file only once the new one is known good, so a failed
+    # --force leaves the previous data intact rather than nothing at all.
     mv "$PART" "$OUT"
     echo "[$(date +%H:%M:%S)] $NAME: done, $(du -h "$OUT" | cut -f1), $(wc -l < "$OUT") lines"
     exit 0

@@ -75,14 +75,54 @@ New or renamed columns become a non-event. It is also faster: 20 seconds.
 The HPD datasets still load through nycdb, which handles their typing and
 cleaning well and has not drifted.
 
+## Updating
+
+```bash
+make etl-update      # re-download everything, reload, rebuild derived tables
+```
+
+The city publishes HPD violations **daily**, registrations continuously, and
+PLUTO **a few times a year**, so weekly is a sensible cadence. There is no
+scheduler in the repo — pick cron, a compose service, or CI depending on where
+this runs.
+
+Three things make an update safe to repeat, each of which had to be fixed:
+
+**Downloads must be forced.** `download.sh` keeps an existing file by default so
+an interrupted cold start can resume without re-fetching 5.3GB. That is exactly
+wrong for an update, so `make etl-update` passes `--force`. Reusing a months-old
+CSV and stamping the report with today's date is the worst failure this ETL can
+have: it looks precisely like a successful update. The new file replaces the old
+one only after its header validates, so a failed `--force` leaves the previous
+data intact rather than nothing at all.
+
+**`nycdb --load` does not drop and recreate.** It fails with `DuplicateTable` if
+the table exists, which makes a plain re-load impossible. `load.sh` therefore
+runs `nycdb --drop` first, tolerating failure for the cold-start case.
+
+**Every load records itself.** `load.sh` and `load_pluto.sh` call
+`record_version.sh`, which writes `aptscore.dataset_versions` — including
+`data_as_of` from Socrata's `rowsUpdatedAt`, the date the *city* published the
+data, as opposed to the date we pulled it. The report's staleness warning reads
+that column, and its freshness budgets are per-dataset (violations 7 days,
+registrations 60, PLUTO 270) because one budget would flag PLUTO on every report
+forever while letting daily violation data go three weeks unremarked.
+
+`etl-refresh` rebuilds derived tables in a single transaction, so readers keep
+seeing the previous data until it commits.
+
 ## Commands
 
 ```bash
 make etl-bootstrap   # migrations + download + load + refresh, from scratch
-make etl-download    # just the downloads (skips files already present)
-make etl-load        # just the loads
+make etl-update      # refresh from the city (re-downloads, reloads, rebuilds)
+make etl-download    # downloads only; skips files already present
+make etl-load        # loads only
 make etl-refresh     # rebuild derived tables, print the coverage report
 ```
+
+`etl/datasets.tsv` is the single source of truth for dataset names, Socrata IDs,
+and target tables. Adding a dataset means adding a row there.
 
 ## Read the coverage report
 

@@ -27,6 +27,12 @@ make etl-bootstrap      # ~2h cold (download-bound); see etl/README.md
 make dev                # api on :4000, web on :3000
 ```
 
+To pull fresh data later:
+
+```bash
+make etl-update         # re-download, reload, rebuild derived tables
+```
+
 PostGIS is not required for Phase 0 — nothing here runs a spatial query. It
 arrives with Phase 2. `docker-compose.yml` is the reproducible CI/deploy path;
 local development uses Homebrew services directly.

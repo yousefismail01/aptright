@@ -2,7 +2,7 @@ PG_BIN := $(shell brew --prefix)/opt/postgresql@16/bin
 PSQL   := $(PG_BIN)/psql -v ON_ERROR_STOP=1 -d aptscore
 export PATH := $(PG_BIN):$(PATH)
 
-.PHONY: help db-create db-tune db-migrate etl-download etl-load etl-refresh etl-bootstrap dev test typecheck
+.PHONY: help db-create db-tune db-migrate etl-download etl-update etl-load etl-refresh etl-bootstrap dev test typecheck
 
 help:
 	@grep -E '^[a-z-]+:.*?## .*$$' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | expand -t22
@@ -17,12 +17,12 @@ db-tune: ## Apply Postgres tuning for the ETL (see db/postgresql.tuning.conf)
 db-migrate: db-create ## Apply all SQL migrations in order
 	@for f in db/migrations/*.sql; do echo "applying $$f"; $(PSQL) -q -f $$f; done
 
-etl-download: ## Download source CSVs (parallel, stall-tolerant)
-	./etl/download.sh pluto_latest      64uk-42ks unitsres       & \
-	./etl/download.sh hpd_registrations tesw-yqqr registrationid & \
-	./etl/download.sh hpd_contacts      feu5-w2e2 registrationid & \
-	./etl/download.sh hpd_violations    wvxf-dwi5 violationid    & \
-	wait
+etl-download: ## Download source CSVs, skipping any already present
+	./etl/bootstrap.sh download-only
+
+etl-update: ## Refresh from the city: re-download everything, reload, rebuild
+	FORCE=--force ./etl/bootstrap.sh
+	$(MAKE) etl-refresh
 
 etl-load: ## Load downloaded CSVs into Postgres
 	./etl/load_pluto.sh

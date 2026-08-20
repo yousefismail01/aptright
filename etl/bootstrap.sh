@@ -3,11 +3,15 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-./download.sh pluto_latest      64uk-42ks unitsres       & \
-./download.sh hpd_registrations tesw-yqqr registrationid & \
-./download.sh hpd_contacts      feu5-w2e2 registrationid & \
-./download.sh hpd_violations    wvxf-dwi5 violationid    & \
+# FORCE is set by `make etl-update`; a bare bootstrap keeps existing files so
+# an interrupted cold start can resume without re-fetching 5.3GB.
+FORCE="${FORCE:-}"
+for d in pluto_latest hpd_registrations hpd_contacts hpd_violations; do
+  ./download.sh "$d" $FORCE &
+done
 wait
+
+[ "${1:-}" = "download-only" ] && { echo "downloads complete"; exit 0; }
 
 ./load_pluto.sh
 ./load.sh hpd_registrations
