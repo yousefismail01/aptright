@@ -2,8 +2,8 @@ import type { RentStabilization as Stab } from '@aptscore/contracts';
 import { Provenance } from './Provenance';
 
 const HEADLINE: Record<Stab['status'], string> = {
-  registered: 'The city has recorded rent-stabilized apartments here',
-  none_recorded: 'No rent-stabilized apartments recorded here',
+  registered: 'Rent-stabilized apartments are registered here',
+  none_recorded: 'No rent-stabilized apartments registered here',
   likely: 'This building is likely rent stabilized',
   possible: 'Rent stabilization is possible here',
   unlikely: 'This building is unlikely to be rent stabilized',
@@ -33,7 +33,7 @@ export function RentStabilization({ stab }: { stab: Stab }) {
   return (
     <section
       aria-labelledby="stab-heading"
-      className="rounded-sm border border-rule bg-paper-raised p-6 shadow-card"
+      className="p-6"
     >
       <p className="eyebrow">Rent regulation</p>
       <h2 id="stab-heading" className={`font-display mt-1 text-2xl leading-tight ${TONE[status]}`}>
@@ -44,10 +44,10 @@ export function RentStabilization({ stab }: { stab: Stab }) {
         <p className="mt-4 text-[1.05rem] leading-relaxed">
           <strong className="font-display text-3xl text-good">{latestUnits}</strong>{' '}
           {totalUnits && totalUnits >= (latestUnits ?? 0) ? (
-            <>of this building&rsquo;s {totalUnits} apartments were listed as rent stabilized on
-              its {latestYear} tax bill.</>
+            <>of this building&rsquo;s {totalUnits} apartments were registered as rent stabilized
+              for {latestYear}.</>
           ) : (
-            <>apartments were listed as rent stabilized on the {latestYear} tax bill.</>
+            <>apartments were registered as rent stabilized for {latestYear}.</>
           )}
         </p>
       )}
@@ -57,7 +57,7 @@ export function RentStabilization({ stab }: { stab: Stab }) {
           charting library. */}
       {series.length > 1 && (
         <div className="mt-5">
-          <p className="eyebrow">On each year&rsquo;s tax bill</p>
+          <p className="eyebrow">Registered each year</p>
           <ul className="mt-3 flex items-end gap-2">
             {series.map((s) => (
               <li key={s.year} className="flex flex-1 flex-col items-center gap-1.5">
@@ -89,17 +89,23 @@ export function RentStabilization({ stab }: { stab: Stab }) {
       </ul>
 
       {/* The single most important sentence on this card. */}
-      <div className="mt-5 rounded-sm border border-dashed border-rule p-4">
+      <div className="mt-5 rounded-lg border border-dashed border-rule p-4">
         <p className="text-sm leading-relaxed text-ink-soft">
           <strong className="text-ink">This describes the building, not one apartment.</strong>{' '}
           Only the state can tell you about a specific unit, and it does that free.
         </p>
-        <div className="mt-3 flex flex-wrap gap-2">
+        <p className="mt-3 text-sm leading-relaxed text-ink-soft">
+          It is also a count of what the owner <em>registered</em>, not of what the law entitles
+          you to. About 29% of pre-1974 buildings with six or more apartments have no registration
+          on file at all, and a unit can be stabilized without appearing here.
+        </p>
+
+        <div className="mt-4 flex flex-wrap gap-2">
           <a
             href="https://portal.hcr.ny.gov/app/ask"
             target="_blank"
             rel="noreferrer"
-            className="rounded-sm border border-ink px-3.5 py-1.5 text-sm font-medium
+            className="rounded-lg border border-ink px-3.5 py-1.5 text-sm font-medium
                        transition-colors hover:bg-ink hover:text-paper"
           >
             Ask HCR about this apartment ↗
@@ -109,10 +115,10 @@ export function RentStabilization({ stab }: { stab: Stab }) {
               href={sourceUrl}
               target="_blank"
               rel="noreferrer"
-              className="rounded-sm border border-rule px-3.5 py-1.5 text-sm text-ink-soft
+              className="rounded-lg border border-rule px-3.5 py-1.5 text-sm text-ink-soft
                          transition-colors hover:border-ink hover:text-ink"
             >
-              See the {latestYear} tax bill ↗
+              See the tax statement ↗
             </a>
           )}
         </div>

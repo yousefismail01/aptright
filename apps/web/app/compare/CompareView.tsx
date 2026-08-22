@@ -71,7 +71,7 @@ export function CompareView() {
   }
 
   return (
-    <main className="mx-auto max-w-5xl px-5 py-10 md:py-14">
+    <main className="page py-10 md:py-14">
       <p className="eyebrow rise">Side by side</p>
       <h1 className="font-display mt-3 text-4xl leading-tight rise md:text-5xl"
           style={{ animationDelay: '40ms' }}>
@@ -90,7 +90,7 @@ export function CompareView() {
       )}
 
       {entries.length === 0 ? (
-        <p className="mt-10 rounded-sm border border-dashed border-rule p-6 text-sm text-ink-soft">
+        <p className="mt-10 rounded-lg border border-dashed border-rule p-6 text-sm text-ink-soft">
           Add an address above to start. You can get here from any report too, and every
           comparison is a link you can send to whoever you are deciding with.
         </p>

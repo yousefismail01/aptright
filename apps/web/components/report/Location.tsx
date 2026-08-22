@@ -1,38 +1,13 @@
 import type { LocationContext } from '@aptscore/contracts';
 import { Provenance } from './Provenance';
-
-/** Official-ish colours for the trunk lines, so a route reads at a glance. */
-const LINE_COLOR: Record<string, string> = {
-  '1': 'bg-red-600', '2': 'bg-red-600', '3': 'bg-red-600',
-  '4': 'bg-green-700', '5': 'bg-green-700', '6': 'bg-green-700',
-  '7': 'bg-purple-600',
-  A: 'bg-blue-700', C: 'bg-blue-700', E: 'bg-blue-700',
-  B: 'bg-orange-500', D: 'bg-orange-500', F: 'bg-orange-500', M: 'bg-orange-500',
-  N: 'bg-yellow-400', Q: 'bg-yellow-400', R: 'bg-yellow-400', W: 'bg-yellow-400',
-  G: 'bg-lime-500', J: 'bg-amber-700', Z: 'bg-amber-700', L: 'bg-ink-soft',
-  S: 'bg-ink-soft', SIR: 'bg-blue-900',
-};
-
-function RouteBullet({ route }: { route: string }) {
-  const color = LINE_COLOR[route] ?? 'bg-ink';
-  // Yellow lines need dark text to stay legible.
-  const text = ['N', 'Q', 'R', 'W'].includes(route) ? 'text-ink' : 'text-white';
-  return (
-    <span
-      className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${color} ${text}`}
-      title={`${route} train`}
-    >
-      {route}
-    </span>
-  );
-}
+import { RouteBullet } from './RouteBullet';
 
 export function Location({ location }: { location: LocationContext }) {
   const { stations, parks, linesNearby } = location;
   if (stations.length === 0 && parks.length === 0) return null;
 
   return (
-    <section aria-labelledby="loc-heading" className="rounded-sm border border-rule bg-paper-raised p-6 shadow-card">
+    <section aria-labelledby="loc-heading" className="p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <h2 id="loc-heading" className="font-display text-xl">Getting around</h2>
         {linesNearby.length > 0 && (
@@ -48,7 +23,7 @@ export function Location({ location }: { location: LocationContext }) {
       {stations.length > 0 && (
         <div className="mt-4">
           <h3 className="eyebrow">Subway</h3>
-          <ul className="mt-3 divide-y divide-rule">
+          <ul className="mt-3 divide-y divide-rule-soft">
             {stations.map((s) => (
               <li key={s.stopName} className="flex items-center justify-between gap-4 py-2.5">
                 <div className="min-w-0">
@@ -85,7 +60,7 @@ export function Location({ location }: { location: LocationContext }) {
           <h3 className="eyebrow">
             Parks &amp; open space
           </h3>
-          <ul className="mt-3 divide-y divide-rule">
+          <ul className="mt-3 divide-y divide-rule-soft">
             {parks.map((p) => (
               <li key={p.name} className="flex items-center justify-between gap-4 py-2.5">
                 <div className="min-w-0">

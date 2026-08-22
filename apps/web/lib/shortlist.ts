@@ -47,9 +47,12 @@ function write(list: SavedBuilding[]) {
 
 export function useShortlist() {
   const [list, setList] = useState<SavedBuilding[]>([]);
+  /** False until the first read lands. Empty and unread are different states. */
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     setList(read());
+    setReady(true);
     const sync = () => setList(read());
     window.addEventListener('aptright:shortlist', sync);
     window.addEventListener('storage', sync);
@@ -73,5 +76,5 @@ export function useShortlist() {
 
   const has = useCallback((bbl: string) => list.some((x) => x.bbl === bbl), [list]);
 
-  return { list, save, remove, has };
+  return { list, ready, save, remove, has };
 }

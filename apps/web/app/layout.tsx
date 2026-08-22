@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import { SITE_URL } from '../lib/site';
 import { SiteHeader } from '../components/chrome/SiteHeader';
 import { SiteFooter } from '../components/chrome/SiteFooter';
 
@@ -7,7 +8,7 @@ export const metadata: Metadata = {
   // Everything absolute is built from this: canonical URL, og:image,
   // twitter:image. It must be a hostname that actually resolves, or link
   // previews load no image at all.
-  metadataBase: new URL('https://aptright.com'),
+  metadataBase: new URL(SITE_URL),
   title: 'AptRight | What the city knows about your next apartment',
   description:
     'See the housing records New York City already keeps on any address. Open violations, '
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
     title: 'AptRight',
     description: 'See what the city knows about an apartment before you sign the lease.',
     type: 'website',
-    url: 'https://aptright.com',
+    url: SITE_URL,
     siteName: 'AptRight',
   },
   twitter: { card: 'summary_large_image', title: 'AptRight' },
@@ -29,7 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap"
           rel="stylesheet"
         />
       </head>
@@ -37,7 +38,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50
-                     focus:rounded-sm focus:bg-ink focus:px-4 focus:py-2 focus:text-paper"
+                     focus:rounded-lg focus:bg-ink focus:px-4 focus:py-2 focus:text-paper"
         >
           Skip to content
         </a>

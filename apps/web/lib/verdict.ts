@@ -14,6 +14,11 @@ import type { Report } from '@aptscore/contracts';
 
 export type VerdictTone = 'good' | 'mixed' | 'bad' | 'unknown';
 
+/**
+ * NOTE ON `ask`: no longer rendered. It still distinguishes "Worth seeing, with
+ * questions" from "A mixed record" in the headline, so it is computed rather
+ * than deleted.
+ */
 export interface Verdict {
   tone: VerdictTone;
   headline: string;
@@ -33,16 +38,57 @@ export function buildVerdict(report: Report): Verdict {
   const bad: string[] = [];
   const ask: string[] = [];
 
+  // UNSCOREABLE IS NOT THE SAME AS UNKNOWN.
+  //
+  // These two states were collapsed, and the result was a building with 29 open
+  // hazardous violations announcing "We have no record for this building".
+  // A renter reads that as reassurance. It was the opposite of the truth, on
+  // the one page where being wrong in that direction matters most.
+  //
+  // A building can be missing from the city's records entirely, or present with
+  // a record we decline to score. The second happens whenever HPD has no
+  // registration on file, because without one the unit count PLUTO reports
+  // cannot be trusted enough to divide by. That is a reason to withhold a
+  // number, never a reason to deny the violations underneath it.
   if (!m || score === null) {
+    const onFile = report.violations.totalOnFile;
+    const openHazUnscored = m ? m.openViolationsB + m.openViolationsC : 0;
+
+    if (onFile === 0) {
+      return {
+        tone: 'unknown',
+        headline: 'We have no record for this building',
+        detail:
+          'That is not the same as a clean record. The city may simply not have this address ' +
+          'on file, which is common for small buildings.',
+        good: [],
+        bad: [],
+        ask: ['Ask the landlord for the building’s HPD registration number.'],
+      };
+    }
+
+    const bads = [
+      `${onFile.toLocaleString()} violation${onFile === 1 ? '' : 's'} on file with the city`,
+    ];
+    if (openHazUnscored > 0) {
+      bads.unshift(
+        `${openHazUnscored} open hazardous violation${openHazUnscored === 1 ? '' : 's'}`,
+      );
+    }
+
     return {
-      tone: 'unknown',
-      headline: 'We have no record for this building',
+      tone: openHazUnscored > 0 ? 'bad' : 'mixed',
+      headline: 'A record we cannot score',
       detail:
-        'That is not the same as a clean record. The city may simply not have this address ' +
-        'on file, which is common for small buildings.',
+        `The city holds ${onFile.toLocaleString()} violation${onFile === 1 ? '' : 's'} for this `
+        + 'address, but no HPD registration, so there is no reliable apartment count to measure '
+        + 'them against. Read the violations themselves rather than looking for a number.',
       good: [],
-      bad: [],
-      ask: ['Ask the landlord for the building’s HPD registration number.'],
+      bad: bads,
+      ask: [
+        'Ask the landlord for the building’s HPD registration number.',
+        'Ask which of the violations below have actually been corrected.',
+      ],
     };
   }
 
@@ -61,9 +107,11 @@ export function buildVerdict(report: Report): Verdict {
     }
   }
 
-  const worstOpen = [...report.violations.unit, ...report.violations.building]
-    .filter((v) => v.outcome === 'open' && v.violationClass === 'C')
-    .sort((a, b) => b.issuedDate.localeCompare(a.issuedDate))[0];
+  // From the server-side aggregate rather than the list, so the verdict does
+  // not force the whole violation array into the page to name one violation.
+  const worstOpen = report.openHazardous.worst?.violationClass === 'C'
+    ? report.openHazardous.worst
+    : null;
   if (worstOpen) {
     ask.push(
       `There is an open ${CATEGORY_WORD[worstOpen.category] ?? worstOpen.category} violation ` +
@@ -96,8 +144,15 @@ export function buildVerdict(report: Report): Verdict {
   }
 
   // --- transit ---
+  //
+  // A subway line is a nice thing about a location. It is not a mitigating fact
+  // about a building's condition, and listing it under "in its favor" beside
+  // 1,509 open hazardous violations reads as though we are arguing the case for
+  // the landlord. It earns a place only when the record has something else
+  // going for it; on a heavy building it belongs in the neighbourhood section,
+  // where it already appears.
   const nearest = report.location?.stations[0];
-  if (nearest && nearest.walkMinutes <= 10) {
+  if (nearest && nearest.walkMinutes <= 10 && good.length > 0) {
     good.push(
       `${nearest.routes.join('/')} train about ${nearest.walkMinutes} minutes away`,
     );
@@ -106,11 +161,30 @@ export function buildVerdict(report: Report): Verdict {
   if (openHaz === 0) good.unshift('No open hazardous violations on file');
 
   // --- overall shape ---
+  //
+  // The composite is normalised per apartment, which is right: a 200 unit
+  // building should not be marked down for being large. But normalising can
+  // also bury an absolute number that a person moving into one of those
+  // apartments would want shouted at them. A Brooklyn building with 1,509 open
+  // hazardous violations against a typical 7, fixing 0.8% of them by the city's
+  // deadline, scored 51 and read "worth seeing, with questions".
+  //
+  // RedFlags already states the principle this violates: deal-breakers must
+  // never be averaged away by a composite score. So the composite gets a veto,
+  // not the last word. A building in the worst tenth of its own size bracket
+  // cannot be described as worth seeing however well the arithmetic treats it.
+  const extremeForItsSize = bm?.openHazardous?.worseThanPct !== null
+    && bm?.openHazardous?.worseThanPct !== undefined
+    && bm.openHazardous.worseThanPct >= 90;
+
   let tone: VerdictTone;
   let headline: string;
   if (score >= 75 && openHaz === 0) {
     tone = 'good';
     headline = 'Nothing here should stop you';
+  } else if (extremeForItsSize) {
+    tone = 'bad';
+    headline = 'Go in with your eyes open';
   } else if (score >= 50 || (medianOpen !== null && openHaz <= medianOpen * 2)) {
     tone = 'mixed';
     headline = ask.length > 0 ? 'Worth seeing, with questions' : 'A mixed record';

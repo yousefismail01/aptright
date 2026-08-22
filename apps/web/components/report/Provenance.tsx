@@ -17,17 +17,19 @@ import { useState } from 'react';
 export function Provenance({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="mt-5 border-t border-rule pt-3">
+    <div className="mt-5 border-t border-rule-soft pt-3">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="eyebrow transition-colors hover:text-ink"
+        className="eyebrow !text-note transition-colors hover:opacity-70"
       >
         How we know this {open ? '▴' : '▾'}
       </button>
       {open && (
-        <p className="mt-3 text-xs leading-relaxed text-ink-faint">{children}</p>
+        <p className="mt-3 border-l-2 border-note-soft pl-3 text-xs leading-relaxed text-ink-faint">
+          {children}
+        </p>
       )}
     </div>
   );

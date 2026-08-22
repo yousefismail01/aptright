@@ -19,13 +19,59 @@ import { Pool, type QueryResultRow } from 'pg';
  */
 const globalForDb = globalThis as unknown as { aptscorePool?: Pool };
 
+/**
+ * TLS is required for anything that is not a loopback connection, regardless of
+ * what the connection string says.
+ *
+ * node-postgres only turns TLS on when the URL carries sslmode, so a URL pasted
+ * without it connects in cleartext and reports success either way. Deciding it
+ * here means a mis-pasted variable fails to connect instead of quietly shipping
+ * credentials and every row across the network in the clear.
+ */
+function sslConfig(url: string | undefined) {
+  if (!url) return undefined;
+  let host: string;
+  try {
+    host = new URL(url).hostname;
+  } catch {
+    return { rejectUnauthorized: true };
+  }
+  const local = host === 'localhost' || host === '127.0.0.1' || host === '::1';
+  if (local) return undefined;
+  // rejectUnauthorized is the whole point: without it TLS still encrypts but
+  // authenticates nothing, so an interposed certificate goes unnoticed.
+  return { rejectUnauthorized: true };
+}
+
 export const pool =
   globalForDb.aptscorePool ??
   new Pool({
     connectionString: process.env.DATABASE_URL,
+    ssl: sslConfig(process.env.DATABASE_URL),
     max: 6,
     idleTimeoutMillis: 10_000,
     connectionTimeoutMillis: 10_000,
+
+    /**
+     * COST GUARDS, NOT PERFORMANCE TUNING.
+     *
+     * Neon bills compute by the hour the instance is awake, and it stays awake
+     * as long as a query is running. A single pathological plan, the kind a
+     * stale statistic produces, can therefore hold the meter open for hours
+     * while returning nothing useful. This once turned a 45 second refresh into
+     * a fifty minute one on this very database.
+     *
+     * Ten seconds is far beyond anything a report needs: the slowest query here
+     * is the violation list, which runs in tens of milliseconds against its
+     * index. Anything past that is a bug, and failing fast costs a request
+     * where hanging costs money.
+     */
+    statement_timeout: 10_000,
+    /**
+     * A transaction left open holds its connection and keeps the compute from
+     * suspending. Nothing in this app opens one for more than a moment.
+     */
+    idle_in_transaction_session_timeout: 15_000,
   });
 
 if (process.env.NODE_ENV !== 'production') globalForDb.aptscorePool = pool;
@@ -35,4 +81,40 @@ export function query<T extends QueryResultRow>(
   params: unknown[] = [],
 ): Promise<T[]> {
   return pool.query<T>(sql, params).then((r) => r.rows);
+}
+
+/**
+ * For the nightly maintenance work, which legitimately runs for minutes.
+ *
+ * The pool's ten second statement_timeout is sized for serving a report and
+ * would kill a percentile rebuild outright. Raising it on a pooled connection
+ * would leak the higher limit to whatever request borrows that connection next,
+ * so this takes a dedicated client, raises the ceiling for that session only,
+ * and hands it back with the default restored even if the query throws.
+ *
+ * The ceiling is still a ceiling. A refresh that has not finished in five
+ * minutes is not going to, and on a metered database an unbounded query is an
+ * unbounded bill.
+ */
+export async function queryLong<T extends QueryResultRow>(
+  sql: string,
+  params: unknown[] = [],
+  timeoutMs = 300_000,
+): Promise<T[]> {
+  const client = await pool.connect();
+  try {
+    await client.query(`SET statement_timeout = ${Number(timeoutMs)}`);
+    const res = await client.query<T>(sql, params);
+    return res.rows;
+  } finally {
+    try {
+      await client.query('SET statement_timeout = DEFAULT');
+    } catch {
+      // If the reset fails the connection is already unhealthy; releasing it
+      // with an error tells the pool to discard rather than reuse it.
+      client.release(true);
+      return [];
+    }
+    client.release();
+  }
 }

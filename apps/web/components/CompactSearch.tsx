@@ -22,7 +22,7 @@ export function CompactSearch({ label }: { label: string }) {
         <button
           type="button"
           onClick={() => setOpen(false)}
-          className="mt-2 text-sm text-ink-faint underline underline-offset-4 hover:text-ink"
+          className="mt-1 py-2 text-sm text-ink-faint underline underline-offset-4 hover:text-ink"
         >
           Cancel
         </button>
@@ -34,8 +34,9 @@ export function CompactSearch({ label }: { label: string }) {
     <button
       type="button"
       onClick={() => setOpen(true)}
-      className="mb-5 flex w-full items-center gap-3 rounded-sm border border-rule bg-paper-raised
-                 px-4 py-3 text-left transition-colors hover:border-ink"
+      className="mb-5 flex w-full items-center gap-3 rounded-sm border border-rule bg-paper-well
+                 px-4 py-3 text-left transition-colors hover:border-rule-strong
+                 active:bg-paper-sunk"
     >
       <span aria-hidden className="text-ink-faint">⌕</span>
       <span className="min-w-0 flex-1 truncate text-sm">

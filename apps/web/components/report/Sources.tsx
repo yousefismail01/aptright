@@ -3,7 +3,7 @@ import type { DatasetVersion } from '@aptscore/contracts';
 /** Non-negotiable: every dataset, with the date it was last refreshed. */
 export function Sources({ sources }: { sources: DatasetVersion[] }) {
   return (
-    <section aria-labelledby="sources-heading" className="rounded-sm border border-rule bg-paper-raised p-6 shadow-card">
+    <section aria-labelledby="sources-heading" className="p-6">
       <h2 id="sources-heading" className="font-display text-xl">Where this comes from</h2>
       {sources.length === 0 ? (
         <p className="mt-2 text-sm text-ink-faint">Nothing loaded yet.</p>

@@ -41,7 +41,10 @@ const STALE_FALLBACK_MAX_AGE_DAYS = 180;
  * the wrong-building failure mode.
  */
 export async function autocomplete(text: string): Promise<AutocompleteResult> {
-  const q = text.trim().replace(/\s+/g, ' ');
+  // Bounded before anything downstream sees it: the cache key is derived from
+  // it, and GeoSearch is a free city service we should not be forwarding
+  // arbitrary payloads to. A real address never runs past 120 characters.
+  const q = text.trim().replace(/\s+/g, ' ').slice(0, 120);
   if (q.length < 3) return { suggestions: [], stale: false };
 
   const norm = q.toLowerCase();

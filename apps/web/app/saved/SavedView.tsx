@@ -13,15 +13,16 @@ function tone(score: number | null) {
 }
 
 export function SavedView() {
-  const { list, remove } = useShortlist();
+  const { list, ready, remove } = useShortlist();
 
   const compareHref = entriesToHref(
     list.slice(0, 4).map((b) => ({ bbl: b.bbl, lat: 0, lon: 0, label: b.label })),
   );
 
   return (
-    <main className="mx-auto max-w-3xl px-5 py-10 md:py-14">
-      <p className="eyebrow rise">Your list</p>
+    <main className="page py-10 md:py-14">
+      <div className="max-w-3xl">
+      <p className="eyebrow rise">Saved buildings</p>
       <h1 className="font-display mt-3 text-4xl leading-tight rise md:text-5xl">
         The places you are considering
       </h1>
@@ -30,9 +31,24 @@ export function SavedView() {
         when you come back tomorrow.
       </p>
 
-      {list.length === 0 ? (
+      {!ready ? (
+        /* The list lives in localStorage, which is not readable until the
+           browser has hydrated. Showing "nothing saved yet" during that gap
+           tells someone with a full list that it is empty. */
+        <ul className="mt-10 divide-y divide-rule-soft border-y border-rule" aria-hidden>
+          {[0, 1, 2].map((i) => (
+            <li key={i} className="flex items-center justify-between gap-4 py-4">
+              <div className="min-w-0 flex-1 space-y-2">
+                <div className="placeholder h-3.5 w-56" style={{ animationDelay: `${i * 110}ms` }} />
+                <div className="placeholder placeholder-slow h-2.5 w-24" />
+              </div>
+              <div className="placeholder h-6 w-12 shrink-0" />
+            </li>
+          ))}
+        </ul>
+      ) : list.length === 0 ? (
         <div className="mt-10">
-          <p className="rounded-sm border border-dashed border-rule p-6 text-sm text-ink-soft">
+          <p className="rounded-sm border border-dashed border-rule bg-paper-sunk p-6 text-sm text-ink-soft">
             Nothing saved yet. Look up an address and press Save on the report.
           </p>
           <div className="mt-8 max-w-xl">
@@ -41,7 +57,7 @@ export function SavedView() {
         </div>
       ) : (
         <>
-          <ul className="mt-10 divide-y divide-rule border-y border-rule">
+          <ul className="mt-10 divide-y divide-rule-soft border-y border-rule">
             {list.map((b) => (
               <li key={b.bbl} className="flex items-center gap-4 py-4">
                 <span className={`font-display w-12 shrink-0 text-2xl ${tone(b.score)}`}>
@@ -67,8 +83,8 @@ export function SavedView() {
           {list.length > 1 && (
             <Link
               href={compareHref}
-              className="mt-6 inline-block rounded-sm bg-ink px-5 py-2.5 font-medium text-paper
-                         transition-transform hover:-translate-y-px hover:shadow-lift"
+              className="mt-6 inline-block rounded-lg bg-ink px-5 py-2.5 font-medium text-paper
+                         transition-colors hover:border-ink"
             >
               Compare {Math.min(list.length, 4)} side by side
             </Link>
@@ -79,6 +95,7 @@ export function SavedView() {
           </div>
         </>
       )}
+      </div>
     </main>
   );
 }

@@ -1,13 +1,55 @@
 import type { Report } from '@aptscore/contracts';
 
+/**
+ * Where a reader can check a violation against the city's own record.
+ *
+ * HPD Online is keyed by HPD's BuildingID, which most violations carry. Where
+ * one is missing, the open-data record for the violation id is still a
+ * verifiable source, so every row keeps a link either way.
+ */
+const BOROUGH_NAME: Record<string, string> = {
+  '1': 'Manhattan', '2': 'The Bronx', '3': 'Brooklyn',
+  '4': 'Queens', '5': 'Staten Island',
+};
+
+/**
+ * A readable stand-in when no street address exists for a lot.
+ *
+ * Nine indexed buildings have none: never registered with HPD, absent from
+ * PLUTO, and carrying no violation whose record names a street. They used to
+ * render as "BBL 2030410038", which is what somebody saw in the page title
+ * after clicking a real address in the search box.
+ *
+ * A BBL is not opaque, it is three facts stuck together: borough, block, lot.
+ * Spelling them out is still not an address, but it is something a person can
+ * take to the Department of Finance, which a ten digit number is not.
+ */
+export function describeBbl(bbl: string): string {
+  if (!/^\d{10}$/.test(bbl)) return `BBL ${bbl}`;
+  const borough = BOROUGH_NAME[bbl[0]!];
+  if (!borough) return `BBL ${bbl}`;
+  const block = Number(bbl.slice(1, 6));
+  const lot = Number(bbl.slice(6));
+  return `${borough}, block ${block} lot ${lot}`;
+}
+
+export function violationSourceUrl(v: {
+  buildingId: number | null;
+  violationId: number;
+}): string {
+  return v.buildingId
+    ? `https://hpdonline.nyc.gov/hpdonline/building/${v.buildingId}/violations`
+    : `https://data.cityofnewyork.us/resource/wvxf-dwi5.json?violationid=${v.violationId}`;
+}
+
 export const CLASS_LABEL: Record<string, string> = {
-  A: 'Class A — non-hazardous (90 days to correct)',
-  B: 'Class B — hazardous (30 days to correct)',
-  C: 'Class C — immediately hazardous (21 days to correct)',
+  A: 'Class A, non-hazardous. 90 days to correct.',
+  B: 'Class B, hazardous. 30 days to correct.',
+  C: 'Class C, immediately hazardous. 21 days to correct.',
   // HPD's fourth class, shown on HPD Online beside the others. It covers both
   // administrative failures and vacate orders, so it carries little severity
   // meaning on its own.
-  I: 'Class I — information (severity depends on the violation itself)',
+  I: 'Class I, informational. Severity depends on the violation itself.',
 };
 
 export const CATEGORY_LABEL: Record<string, string> = {

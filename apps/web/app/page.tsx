@@ -1,9 +1,30 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+import { SiteSchema } from './SiteSchema';
+import { freshness } from '../lib/freshness';
 import { SearchBox } from '../components/SearchBox';
 import { SampleReport } from '../components/SampleReport';
 
-export default function Home() {
+export const metadata: Metadata = {
+  description:
+    'Look up any New York City address and see the housing records the city already keeps. '
+    + 'Open violations, whether the landlord fixes things by the city deadline, rent '
+    + 'stabilisation on file, and the trains nearby. Free, no sign up.',
+  alternates: { canonical: '/' },
+};
+
+/**
+ * Revalidated daily so the freshness line below stays true. The page is
+ * otherwise static; a date that claims yesterday for a week is worse than no
+ * date, because it is the one claim on this page a reader cannot check.
+ */
+export const revalidate = 86400;
+
+export default async function Home() {
+  const { label: recordsAsOf } = await freshness();
   return (
+    <>
+      <SiteSchema />
     <main>
       {/* ---------------------------------------------------------------- */}
       {/* Hero. The search is the product, so it is above everything else   */}
@@ -22,7 +43,7 @@ export default function Home() {
           }}
         />
 
-        <div className="relative mx-auto max-w-5xl px-5 pb-16 pt-14 md:pb-24 md:pt-20">
+        <div className="page relative pb-16 pt-14 md:pb-24 md:pt-20">
           <p className="eyebrow rise">New York City</p>
 
           <h1
@@ -47,7 +68,16 @@ export default function Home() {
             <SearchBox size="hero" autoFocus />
           </div>
 
-          <p className="mt-6 text-sm text-ink-faint rise" style={{ animationDelay: '160ms' }}>
+          {recordsAsOf && (
+            <p
+              className="font-record mt-5 text-xs text-ink-faint rise"
+              style={{ animationDelay: '140ms' }}
+            >
+              Violation records current to {recordsAsOf}
+            </p>
+          )}
+
+          <p className="mt-4 text-sm text-ink-faint rise" style={{ animationDelay: '160ms' }}>
             Free, no sign up. Try{' '}
             <Link
               href="/b/1020780011"
@@ -63,7 +93,7 @@ export default function Home() {
       {/* Show the product rather than describe it. Three cards explaining   */}
       {/* what a report contains asked people to imagine it; this is one.    */}
       {/* ---------------------------------------------------------------- */}
-      <section className="mx-auto max-w-5xl px-5 py-16 md:py-20">
+      <section className="page py-16 md:py-20">
         <div className="grid gap-10 md:grid-cols-[0.85fr_1.15fr] md:items-center">
           <div>
             <h2 className="font-display text-3xl md:text-4xl">This is a report</h2>
@@ -87,7 +117,7 @@ export default function Home() {
       {/* the product, not fine print.                                      */}
       {/* ---------------------------------------------------------------- */}
       <section className="border-y border-rule bg-paper-sunk/50">
-        <div className="mx-auto max-w-5xl px-5 py-16 md:py-20">
+        <div className="page py-16 md:py-20">
           <div className="grid gap-10 md:grid-cols-[1fr_1.1fr]">
             <div>
               <h2 className="font-display text-3xl md:text-4xl">
@@ -119,7 +149,7 @@ export default function Home() {
                 ['Every number links to its source.',
                  'You shouldn’t have to take our word for it.'],
               ].map(([head, sub]) => (
-                <li key={head} className="flex gap-3.5 rounded-sm bg-paper-raised p-4 shadow-card">
+                <li key={head} className="flex gap-3.5 rounded-sm border border-rule bg-paper-raised p-4">
                   <span aria-hidden className="font-record mt-0.5 text-signal">§</span>
                   <div>
                     <p className="font-medium leading-snug">{head}</p>
@@ -133,7 +163,7 @@ export default function Home() {
       </section>
 
       {/* Closing call to action. */}
-      <section className="mx-auto max-w-5xl px-5 py-20 text-center">
+      <section className="page py-20 text-center">
         <h2 className="font-display text-3xl md:text-4xl">Looking at a place this week?</h2>
         <p className="mx-auto mt-4 max-w-measure text-ink-soft">
           Fifteen seconds now, on a lease you will live with for a year.
@@ -143,5 +173,6 @@ export default function Home() {
         </div>
       </section>
     </main>
+    </>
   );
 }

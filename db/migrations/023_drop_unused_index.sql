@@ -1,0 +1,16 @@
+-- 023_drop_unused_index.sql
+--
+-- building_metrics_bin_idx has never been read.
+--
+-- It was created in the first migration on the assumption that reports might be
+-- addressed by BIN as well as BBL. They never were: every entry point in the
+-- product keys on BBL, which is the city's identifier for a tax lot and the
+-- join key for every dataset here. Nothing in the codebase issues a query with
+-- `bin` in its WHERE clause.
+--
+-- Citywide it is 15MB of storage and, more to the point, an index that every
+-- write to a 253,050 row table has to maintain for no reader. The nightly
+-- refresh touches that table on every run.
+--
+-- Recreating it is one statement if a BIN lookup ever becomes real.
+DROP INDEX IF EXISTS aptscore.building_metrics_bin_idx;

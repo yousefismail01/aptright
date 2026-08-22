@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import type { Report } from '@aptscore/contracts';
+import { formatOverrun } from '../report/Deadline';
+
 import type { CompareEntry } from '../../lib/compare-params';
 
 const STAB_LABEL: Record<string, string> = {
@@ -41,7 +43,7 @@ export function CompareTable({
         const v = r?.score?.subScores.buildingCondition.value;
         return v === null || v === undefined
           ? <span className="text-ink-faint">not scored</span>
-          : <span className="font-display text-3xl">{v}</span>;
+          : <span className="font-record text-3xl font-medium">{v}</span>;
       },
       rank: (r) => r?.score?.subScores.buildingCondition.value ?? null,
       better: 'higher',
@@ -69,9 +71,27 @@ export function CompareTable({
         const m = r?.metrics;
         if (!m) return <span className="text-ink-faint">no record</span>;
         const n = m.openViolationsB + m.openViolationsC;
-        return <span className={n > 0 ? 'text-signal' : 'text-good'}>{n}</span>;
+        return <span className={`font-record ${n > 0 ? 'text-signal' : 'text-good'}`}>{n}</span>;
       },
       rank: (r) => r?.metrics ? r.metrics.openViolationsB + r.metrics.openViolationsC : null,
+      better: 'lower',
+    },
+    {
+      label: 'Past the city deadline',
+      value: (r) => {
+        if (!r) return <span className="text-ink-faint">no record</span>;
+        const c = r.openHazardous;
+        if (c.overdue === 0) return <span className="text-good">none</span>;
+        return (
+          <>
+            <span className="font-record text-signal">{c.overdue}</span>
+            <span className="block text-xs text-ink-faint">
+              median {formatOverrun(c.overdueMedianDays ?? 0).replace(' over', '')} over
+            </span>
+          </>
+        );
+      },
+      rank: (r) => r?.openHazardous.overdue ?? null,
       better: 'lower',
     },
     {
@@ -160,7 +180,14 @@ export function CompareTable({
   }
 
   return (
-    <div className="overflow-x-auto">
+    <div>
+      {cols.length > 1 && (
+        <p className="eyebrow mb-2 flex items-center gap-1.5 sm:hidden" aria-hidden>
+          Swipe to compare
+          <span className="text-ink-mute">&rarr;</span>
+        </p>
+      )}
+      <div className="overflow-x-auto">
       <table className="w-full min-w-[640px] border-collapse text-sm">
         <caption className="sr-only">Buildings compared side by side</caption>
         <thead>
@@ -202,7 +229,7 @@ export function CompareTable({
                     className={`px-3 py-4 align-top ${best === i ? 'bg-good-soft' : ''}`}
                   >
                     {loading && !c.report
-                      ? <span className="block h-5 w-16 animate-pulse rounded-sm bg-paper-sunk" />
+                      ? <span className="placeholder block h-4 w-16" />
                       : row.value(c.report)}
                     {best === i && (
                       <span className="eyebrow mt-1 block !text-[0.55rem] !text-good">best here</span>
@@ -214,6 +241,7 @@ export function CompareTable({
           })}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }

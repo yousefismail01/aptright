@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import type { Report } from '@aptscore/contracts';
 import { encodeEntry } from '../../lib/compare-params';
+import { Notice } from '../Notice';
 
 /**
  * Renters look at eight or ten places and decide with someone else — a partner,
@@ -12,62 +13,55 @@ import { encodeEntry } from '../../lib/compare-params';
  * the URL carries the whole query.
  */
 export function ShareBar({ report }: { report: Report }) {
-  const [copied, setCopied] = useState(false);
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(window.location.href);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2200);
+      setState('copied');
+      setTimeout(() => setState('idle'), 3000);
     } catch {
-      // Clipboard can be blocked; the URL is in the address bar regardless.
-      setCopied(false);
+      // Permission can be refused, and on an insecure origin the API is absent
+      // altogether. Saying so beats a button that silently does nothing.
+      setState('failed');
+      setTimeout(() => setState('idle'), 5000);
     }
   }
 
-  const shortLabel = report.address.label.replace(/, (New York|Bronx|Brooklyn|Queens|Staten Island).*$/i, '');
-
   return (
-    <section className="rounded-sm border border-dashed border-rule p-5">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="text-sm font-medium">Weighing up a few places?</p>
-          <p className="mt-0.5 text-sm text-ink-faint">
-            This link opens exactly what you are looking at.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link
-            href={`/compare?b=${encodeURIComponent(encodeEntry({
-              bbl: report.address.bbl,
-              // Coordinates are looked up server side from the BBL now, so the
-              // link does not need to carry them.
-              lat: report.address.lat ?? 0,
-              lon: report.address.lon ?? 0,
-              label: report.address.label,
-              ...(report.unit ? { unit: report.unit } : {}),
-            }))}`}
-            className="rounded-sm border border-ink px-4 py-2 text-sm font-medium
-                       transition-colors hover:bg-ink hover:text-paper"
-          >
-            Compare with another
-          </Link>
-          <button
-            onClick={copy}
-            className="rounded-sm border border-ink px-4 py-2 text-sm font-medium
-                       transition-colors hover:bg-ink hover:text-paper"
-          >
-            {copied ? 'Copied ✓' : 'Copy link'}
-          </button>
-          <button
-            onClick={() => window.print()}
-            className="rounded-sm border border-rule px-4 py-2 text-sm text-ink-soft
-                       transition-colors hover:border-ink hover:text-ink"
-          >
-            Print
-          </button>
-        </div>
+    <div className="space-y-2">
+      <div className="grid grid-cols-2 gap-2">
+      <Link
+        href={`/compare?b=${encodeURIComponent(encodeEntry({
+          bbl: report.address.bbl,
+          // Coordinates are looked up server side from the BBL now, so the
+          // link does not need to carry them.
+          lat: report.address.lat ?? 0,
+          lon: report.address.lon ?? 0,
+          label: report.address.label,
+          ...(report.unit ? { unit: report.unit } : {}),
+        }))}`}
+        className="rounded-lg border border-rule px-3 py-2 text-center text-sm
+                   transition-colors hover:border-ink"
+      >
+        Compare
+      </Link>
+      <button
+        onClick={copy}
+        className="rounded-lg border border-rule px-3 py-2 text-sm transition-colors
+                   hover:border-ink"
+      >
+        {state === 'copied' ? 'Link copied' : 'Copy link'}
+      </button>
       </div>
-    </section>
+      {state === 'copied' && (
+        <Notice tone="success">Link copied. It opens exactly this report.</Notice>
+      )}
+      {state === 'failed' && (
+        <Notice tone="caution">
+          Your browser blocked the clipboard. The link is in the address bar.
+        </Notice>
+      )}
+    </div>
   );
 }

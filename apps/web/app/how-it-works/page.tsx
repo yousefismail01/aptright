@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SearchBox } from '../../components/SearchBox';
+import { Section } from '../../components/Section';
 
 export const metadata: Metadata = {
   title: 'How AptRight works | Methodology and sources',
@@ -9,21 +10,10 @@ export const metadata: Metadata = {
     + 'and what AptRight deliberately does not claim.',
 };
 
-function Section({
-  id, eyebrow, title, children,
-}: { id: string; eyebrow: string; title: string; children: React.ReactNode }) {
-  return (
-    <section id={id} className="scroll-mt-24 border-t border-rule py-12">
-      <p className="eyebrow">{eyebrow}</p>
-      <h2 className="font-display mt-2 text-3xl md:text-4xl">{title}</h2>
-      <div className="mt-5 max-w-measure space-y-4 leading-relaxed text-ink-soft">{children}</div>
-    </section>
-  );
-}
-
 export default function HowItWorks() {
   return (
-    <main className="mx-auto max-w-3xl px-5 py-12 md:py-16">
+    <main className="page py-12 md:py-16">
+      <div className="max-w-3xl">
       <p className="eyebrow rise">Methodology</p>
       <h1 className="font-display mt-3 text-4xl leading-tight rise md:text-6xl" style={{ animationDelay: '40ms' }}>
         How a report is built
@@ -50,8 +40,16 @@ export default function HowItWorks() {
 
       <Section id="scoring" eyebrow="Step two" title="Weighing the violations">
         <p>
-          Violations come in three classes. A is non hazardous with 90 days to fix, B is hazardous
-          with 30, and C is immediately hazardous with 21. Counting them is not enough.
+          HPD issues four classes, and each one carries a deadline the city sets. A is non
+          hazardous with 90 days to fix, B is hazardous with 30, C is immediately hazardous with
+          21. The fourth, Class I, covers everything from missing paperwork to a vacate order, so
+          the letter alone tells you very little. Counting them is not enough.
+        </p>
+        <p>
+          <strong className="text-ink">The deadline is the real test.</strong> Whether a landlord
+          corrected something inside the window is the city&rsquo;s judgement, not ours, which
+          makes it the most honest number on a report. We show it on every violation and we lead
+          with how many ran past it.
         </p>
         <p>
           <strong className="text-ink">Class alone misleads.</strong> Under Local Law 55 every
@@ -115,7 +113,7 @@ export default function HowItWorks() {
             ['Not legal advice, and records can be wrong.',
              'Check HPD Online before you decide. Every row links straight there.'],
           ].map(([h, s]) => (
-            <li key={h} className="rounded-sm border border-rule bg-paper-raised p-4">
+            <li key={h} className="rounded-lg border border-rule bg-paper-raised p-4">
               <p className="font-medium text-ink">{h}</p>
               <p className="mt-1 text-sm">{s}</p>
             </li>
@@ -131,6 +129,8 @@ export default function HowItWorks() {
             ['HPD registrations & contacts', 'Who the city has on file as the owner or managing agent.', 'https://data.cityofnewyork.us/Housing-Development/Registration-Contacts/feu5-w2e2'],
             ['PLUTO', 'Apartment counts, year built, floors. The denominator behind every per unit figure.', 'https://data.cityofnewyork.us/City-Government/Primary-Land-Use-Tax-Lot-Output-PLUTO-/64uk-42ks'],
             ['Rent-stabilized unit counts', 'The number of stabilized apartments printed on each building\u2019s annual Department of Finance tax bill, extracted by JustFix with a link to every source document.', 'https://github.com/nycdb/nycdb'],
+            ['HPD complaints', 'What tenants reported, as opposed to what an inspector later confirmed. Counted per complaint rather than per problem, since one call often lists several.', 'https://data.cityofnewyork.us/Housing-Development/Housing-Maintenance-Code-Complaints-and-Problems/ygpa-z7cr'],
+            ['Residential evictions', 'Evictions actually carried out by a city marshal since 2017. An allegation is not a finding, and an eviction can follow non-payment, a lease dispute, or a case nobody contested.', 'https://data.cityofnewyork.us/City-Government/Evictions/6z8x-wfk4'],
             ['MTA station entrances', 'Every subway entrance, and which trains serve it.', 'https://data.ny.gov/Transportation/MTA-Subway-Entrances-and-Exits/i9wp-a4ja'],
             ['NYC Parks properties', 'Park boundaries, used to measure distance to the nearest edge.', 'https://data.cityofnewyork.us/Recreation/Parks-Properties/enfh-gkve'],
           ].map(([name, what, href]) => (
@@ -161,6 +161,7 @@ export default function HowItWorks() {
         <p className="mt-6 text-sm text-ink-faint">
           Or head back to <Link href="/" className="underline decoration-rule underline-offset-4 hover:text-ink">the front page</Link>.
         </p>
+      </div>
       </div>
     </main>
   );

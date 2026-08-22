@@ -55,16 +55,18 @@ export async function rentStabilization(
     status = 'registered';
     reasons.push({
       tone: 'positive',
+      // "For 2024", not "on the 2024 bill". The figure is the registration for
+      // that year, printed on the statement issued the following June.
       text:
-        `The city's ${latestYear} tax bill for this building recorded ` +
-        `${latestUnits} rent-stabilized apartment${latestUnits === 1 ? '' : 's'}` +
-        (denominatorIsSound ? ` out of ${unitCountRes}.` : '.'),
+        `The owner registered ${latestUnits} rent-stabilized apartment` +
+        `${latestUnits === 1 ? '' : 's'} here for ${latestYear}` +
+        (denominatorIsSound ? `, out of ${unitCountRes}.` : '.'),
     });
   } else if (r && latestUnits === 0) {
     status = 'none_recorded';
     reasons.push({
       tone: 'negative',
-      text: `The city's ${latestYear} tax bill recorded no rent-stabilized apartments here.`,
+      text: `No rent-stabilized apartments were registered here for ${latestYear}.`,
     });
   } else if (yearBuilt !== null && yearBuilt < 1974 && (unitCountRes ?? 0) >= 6) {
     // No tax-bill record, so fall back to the standard inference.
@@ -121,9 +123,9 @@ export async function rentStabilization(
     reasons.push({
       tone: 'warning',
       text:
-        `The recorded count has fallen from ${peak} to ${latestUnits} since ` +
-        `${r?.earliest_year}. Units leave stabilization for several reasons, and the tax bill ` +
-        'does not say which applied here.',
+        `The registered count has fallen from ${peak} to ${latestUnits} since ` +
+        `${r?.earliest_year}. Units leave stabilization for several reasons, and the ` +
+        'registration does not say which applied here.',
     });
   }
 

@@ -3,52 +3,81 @@
 @tailwind utilities;
 
 /* ---------------------------------------------------------------------------
-   AptScore — editorial civic-records.
+   AptRight — the public record.
 
-   The reference points are NYC's own paper: HPD notices taped to a lobby door,
-   the Housing Maintenance Code, MTA station signage. Warm newsprint rather than
-   screen-white, ink rather than grey, and a stamped vermilion reserved almost
-   entirely for the moment a building is genuinely in trouble.
+   Someone opens this forty minutes after a viewing, with a broker waiting on an
+   answer. We publish negative claims about named businesses, so the interface
+   has to carry the authority of a filed document rather than the tone of an
+   app: here is the record, check it yourself.
+
+   The colours come from where this data physically lives. Manila folders, the
+   vermilion of an HPD violation placard, the oxidised copper of a pre-war
+   cornice, blueprint indigo. Nothing here is a brand colour; every one of them
+   is doing a job the Housing Maintenance Code already defined.
 --------------------------------------------------------------------------- */
 
 :root {
-  /* Palette held as raw RGB CHANNELS, not hex.
-     Tailwind composes opacity as rgb(var(--x) / <alpha-value>), which only
-     works on bare channels. With hex values every modifier -- bg-good/70,
-     bg-paper/85, border-signal/40 -- silently computed to transparent, so the
-     stabilization chart rendered as invisible bars and the sticky header lost
-     its backdrop. Keep these as "R G B". */
-  --paper-rgb:        247 244 237;
-  --paper-raised-rgb: 255 253 248;
-  --paper-sunk-rgb:   239 234 222;
-  --ink-rgb:           23  21  15;
-  --ink-soft-rgb:      75  70  58;
-  --ink-faint-rgb:    133 126 109;
-  --rule-rgb:         221 214 198;
-  --signal-rgb:       193  54  31;
-  --signal-soft-rgb:  246 228 222;
-  --caution-rgb:      168 112  13;
-  --caution-soft-rgb: 248 236 212;
-  --good-rgb:          47 107  69;
-  --good-soft-rgb:    226 238 229;
+  /* Palette held as raw RGB CHANNELS, not hex. Tailwind composes opacity as
+     rgb(var(--x) / <alpha-value>), which only works on bare channels; with hex
+     values every modifier silently computes to transparent. */
 
-  /* Convenience aliases for hand-written CSS below. */
+  /* SURFACES. Three levels, and only lightness moves between them: the sheet
+     you read, the inset a section sits in, and the well an input is cut into.
+     All share one warm hue, so nothing fragments into a different material. */
+  --paper-rgb:        246 245 241;   /* the desk the record lies on */
+  --paper-raised-rgb: 255 255 255;   /* the sheet itself            */
+  --paper-sunk-rgb:   250 249 245;   /* a section inset in the sheet */
+  --paper-well-rgb:   243 241 235;   /* a control cut into it        */
+
+  /* INK. Four levels, all of them used. Cast iron rather than blue-black,
+     because a page this warm makes a cold grey look like a different product
+     bolted on. */
+  --ink-rgb:           25  24  21;   /* what you read            */
+  --ink-soft-rgb:      84  81  74;   /* supporting text          */
+  --ink-faint-rgb:    128 124 115;   /* metadata, timestamps     */
+  --ink-mute-rgb:     168 164 154;   /* placeholder, disabled    */
+
+  /* RULES. Four weights, matched to how much a boundary matters. Hairlines
+     carry the structure here, so this progression is the whole depth system. */
+  --rule-soft-rgb:    236 233 226;   /* rows inside one section  */
+  --rule-rgb:         222 218 209;   /* section from section     */
+  --rule-strong-rgb:  197 192 181;   /* a surface that floats    */
+  --rule-heavy-rgb:    25  24  21;   /* focus, and the top edge  */
+
+  /* SIGNALS. Not brand, not decoration. Each one maps to something the city
+     itself decided about the building. */
+  --signal-rgb:       191  58  30;   /* placard vermilion: overdue, Class C */
+  --signal-soft-rgb:  251 238 234;
+  --caution-rgb:      163 106  24;   /* manila tab: Class B, running late   */
+  --caution-soft-rgb: 250 243 230;
+  --good-rgb:          42 106  90;   /* oxidised copper: handled on time    */
+  --good-soft-rgb:    232 242 239;
+  --note-rgb:          58  74 122;   /* blueprint: informational, sourcing  */
+  --note-soft-rgb:    235 238 246;
+
   --paper:        rgb(var(--paper-rgb));
   --paper-raised: rgb(var(--paper-raised-rgb));
   --paper-sunk:   rgb(var(--paper-sunk-rgb));
+  --paper-well:   rgb(var(--paper-well-rgb));
   --ink:          rgb(var(--ink-rgb));
   --ink-soft:     rgb(var(--ink-soft-rgb));
   --ink-faint:    rgb(var(--ink-faint-rgb));
+  --ink-mute:     rgb(var(--ink-mute-rgb));
+  --rule-soft:    rgb(var(--rule-soft-rgb));
   --rule:         rgb(var(--rule-rgb));
+  --rule-strong:  rgb(var(--rule-strong-rgb));
   --signal:       rgb(var(--signal-rgb));
   --signal-soft:  rgb(var(--signal-soft-rgb));
   --caution:      rgb(var(--caution-rgb));
   --caution-soft: rgb(var(--caution-soft-rgb));
   --good:         rgb(var(--good-rgb));
   --good-soft:    rgb(var(--good-soft-rgb));
+  --note:         rgb(var(--note-rgb));
+  --note-soft:    rgb(var(--note-soft-rgb));
 
-  --shadow-card: 0 1px 0 rgba(23, 21, 15, 0.04), 0 1px 3px rgba(23, 21, 15, 0.05);
-  --shadow-lift: 0 2px 4px rgba(23, 21, 15, 0.06), 0 12px 28px -12px rgba(23, 21, 15, 0.22);
+  /* SPACING. 4px base; these are the only gaps that appear. */
+  --space-1: 0.25rem; --space-2: 0.5rem;  --space-3: 0.75rem;
+  --space-4: 1rem;    --space-6: 1.5rem;  --space-8: 2rem;  --space-12: 3rem;
 }
 
 html {
@@ -60,45 +89,71 @@ html {
 
 body {
   background: var(--paper);
-  /* Paper grain. Very low contrast; it should register as texture, not noise. */
-  background-image:
-    radial-gradient(circle at 12% 18%, rgba(193, 54, 31, 0.035) 0, transparent 42%),
-    radial-gradient(circle at 88% 4%, rgba(47, 107, 69, 0.035) 0, transparent 38%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
-  background-attachment: fixed;
 }
 
-/* Display face: high-contrast editorial serif, used large and sparingly. */
+/* TWO VOICES, ONE LINEAGE.
+
+   Roboto is everything we wrote. Roboto Mono is everything the city recorded:
+   class letters, BBLs, violation IDs, dates, counts. Keeping them in the same
+   family means the page never looks assembled from two products, and the shift
+   to a machine face is what tells a reader which numbers are ours and which
+   ones were already on file before we showed up. */
 .font-display {
-  font-family: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
-  font-weight: 400;
-  letter-spacing: -0.015em;
+  font-family: 'Roboto', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.022em;
 }
 
-/* Numerals that must line up in columns and read as record data. */
 .font-record {
-  font-family: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  font-family: 'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
   font-feature-settings: 'tnum' 1;
+  letter-spacing: -0.01em;
 }
 
+/* The label on a file tab. Mono, because it names a section of a record. */
 .eyebrow {
-  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-family: 'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.6875rem;
-  letter-spacing: 0.16em;
+  font-weight: 500;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink-faint);
 }
 
-/* A hairline that reads like a ruled form rather than a UI divider. */
 .rule-y { border-top: 1px solid var(--rule); }
 
-/* The perforated edge of a notice. Used on the verdict card. */
-.perf-top {
-  background-image: radial-gradient(circle at 6px 0, transparent 5px, var(--paper-raised) 5px);
-  background-size: 12px 12px;
-  background-position: 0 -6px;
-  background-repeat: repeat-x;
+/* THE PAGE SHELL.
+   One measure for the whole product. The header is global, so if it sits in a
+   narrower column than the page beneath it the wordmark lands inside the
+   record's own left edge and nothing on the screen lines up — which is exactly
+   what five different max-widths across six pages produced. Content inside a
+   page may be narrower on purpose; the shell never varies. */
+.page {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 72rem;
+  padding-inline: 1.25rem;
 }
+
+/* THE RECORD SHEET.
+   Sections do not float as separate cards. They are divisions of one filed
+   document: a single edge around the whole thing, hairlines between the parts,
+   nothing lifting off the page. Depth here is border weight, never elevation. */
+.sheet {
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--paper-raised);
+  overflow: hidden;
+}
+.sheet-divided > * + * { border-top: 1px solid var(--rule); }
+
+/* The one line of colour that says how this building stands. It sits on the
+   top edge of the record the way a stamp sits on a filed document. */
+.sheet-tab { border-top: 3px solid var(--rule-strong); }
+.sheet-tab-signal  { border-top-color: var(--signal); }
+.sheet-tab-caution { border-top-color: var(--caution); }
+.sheet-tab-good    { border-top-color: var(--good); }
 
 /* THESE ANIMATIONS DO NOT TOUCH OPACITY, ON PURPOSE.
    Browsers freeze animation timelines in backgrounded tabs. A frozen animation
@@ -130,9 +185,42 @@ body {
 
 /* Focus that suits ink on paper. */
 *:focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 2px solid rgb(var(--rule-heavy-rgb));
   outline-offset: 2px;
   border-radius: 2px;
 }
 
-::selection { background: var(--ink); color: var(--paper); }
+::selection { background: rgb(var(--ink-rgb) / 0.12); }
+
+/* The report rail follows the reader only when there is genuinely room for it.
+   Sticky travel is bounded by the column beside it, so on a short window a tall
+   rail gets dragged off the top and then jumps back as soon as a panel below
+   expands. Below this height it stays in normal flow, which never moves. */
+@media (min-width: 1024px) and (min-height: 800px) {
+  .report-rail {
+    position: sticky;
+    top: 5rem;
+    align-self: start;
+  }
+}
+
+/* LOADING.
+   A record that is still being read should look like a record, not like a
+   spinner. These placeholders take the shape of the thing arriving and breathe
+   rather than sweep, because a shimmer travelling across a legal document
+   reads as decoration. */
+@keyframes breathe {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.45; }
+}
+.placeholder {
+  background: var(--paper-well);
+  border-radius: 2px;
+  animation: breathe 1.6s ease-in-out infinite;
+}
+.placeholder-slow { animation-duration: 2.2s; }
+.placeholder-late { animation-delay: 0.2s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .placeholder { animation: none; opacity: 0.7; }
+}

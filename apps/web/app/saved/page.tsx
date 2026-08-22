@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { SavedView } from './SavedView';
 
 export const metadata: Metadata = {
-  title: 'Your saved buildings | AptRight',
+  title: 'Saved buildings | AptRight',
   description: 'The apartments you are considering, kept in your browser.',
 };
 

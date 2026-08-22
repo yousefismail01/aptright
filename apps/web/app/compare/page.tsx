@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function ComparePage() {
   return (
-    <Suspense fallback={<div className="mx-auto max-w-5xl px-5 py-16" />}>
+    <Suspense fallback={<div className="page py-16" />}>
       <CompareView />
     </Suspense>
   );

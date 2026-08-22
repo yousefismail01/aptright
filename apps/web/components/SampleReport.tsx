@@ -18,7 +18,7 @@ const SAMPLE_HREF = '/b/1020780011';
 
 export function SampleReport() {
   return (
-    <figure className="overflow-hidden rounded-sm border border-rule bg-paper-raised shadow-lift">
+    <figure className="sheet sheet-divided">
       <div className="h-1.5 w-full bg-signal" aria-hidden />
       <div className="p-6">
         <p className="eyebrow">Serious concerns</p>

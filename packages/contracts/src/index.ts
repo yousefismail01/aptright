@@ -16,20 +16,20 @@ import type { ScoreResult } from '@aptscore/scoring';
 
 export const AddressSuggestion = z.object({
   /** Pelias gid, e.g. "nycpad:venue:7972". Our stable handle for the record. */
-  gid: z.string().min(1).optional(),
+  gid: z.string().min(1).max(120).optional(),
   /**
    * Optional because a BBL is enough. Reports reached by a shared link carry
    * only the BBL, and the label and coordinates are filled in from our own
    * records, which is what lets a report URL be short enough to paste.
    */
-  label: z.string().min(1).optional(),
+  label: z.string().min(1).max(200).optional(),
   bbl: z.string().regex(/^\d{10}$/, 'BBL must be 10 digits'),
   bin: z.string().regex(/^\d{6,7}$/).nullish(),
-  borough: z.string().nullish(),
-  neighbourhood: z.string().nullish(),
-  postalcode: z.string().nullish(),
-  lat: z.number().optional(),
-  lon: z.number().optional(),
+  borough: z.string().max(60).nullish(),
+  neighbourhood: z.string().max(120).nullish(),
+  postalcode: z.string().max(12).nullish(),
+  lat: z.number().finite().min(-90).max(90).optional(),
+  lon: z.number().finite().min(-180).max(180).optional(),
 });
 export type AddressSuggestion = z.infer<typeof AddressSuggestion>;
 
@@ -74,7 +74,12 @@ export type DataQualityNotice = z.infer<typeof DataQualityNotice>;
 
 export const ViolationRecord = z.object({
   violationId: z.number().int(),
-  violationClass: z.enum(['A', 'B', 'C']),
+  // HPD issues four classes, not three. Class I covers both administrative
+  // failures and vacate orders, which is why the scorer moderates it by
+  // category rather than by class alone. It is 805,031 rows in the corpus, so
+  // a schema that admits only A/B/C rejects real records; the scoring package
+  // has always modelled it and this contract was the one that had not caught up.
+  violationClass: z.enum(['A', 'B', 'C', 'I']),
   category: z.enum([
     'vacate', 'lead', 'heat', 'gas', 'safety', 'mold', 'electrical', 'leak',
     'structural', 'pests', 'plumbing', 'disrepair', 'paint', 'sanitation',
@@ -89,10 +94,54 @@ export const ViolationRecord = z.object({
   /** Normalized apartment label ("4A"); null for building-wide violations. */
   apartment: z.string().nullable(),
   rentImpairing: z.boolean().nullable(),
-  /** Deep link to the source record on HPD Online. Every number is traceable. */
-  sourceUrl: z.string().url(),
+  /**
+   * HPD's own BuildingID, from which the source link is derived.
+   *
+   * This carried the full URL until it did not pay for itself: the string is
+   * the same for nearly every row of a building, so a report with 658
+   * violations shipped 40KB of one repeated URL. The id is six digits and the
+   * link is rebuilt where it is rendered. Null when HPD recorded no BuildingID,
+   * in which case the violation id addresses the open-data record instead.
+   *
+   * Every row is still traceable; the address is just computed rather than
+   * carried. 3,672 lots hold more than one BuildingID, so this stays per
+   * violation rather than moving to the report.
+   */
+  buildingId: z.number().int().nullable(),
 });
 export type ViolationRecord = z.infer<typeof ViolationRecord>;
+
+/**
+ * Everything the summary panels need, computed once on the server.
+ *
+ * WHY THIS EXISTS. RedFlags, the verdict and the compare table all derived
+ * about a dozen numbers by iterating the full violation list. That meant
+ * shipping every violation to the browser to render a headline: 357KB of a
+ * 367KB report, for 658 records sitting inside a collapsed panel that most
+ * readers never open. The visible markup was 17KB.
+ *
+ * These aggregates are a few hundred bytes and say the same things, so the
+ * violation list itself can be fetched only when somebody asks to see it.
+ */
+export const OpenHazardousSummary = z.object({
+  /** Open Class B and C only, matching the headline count. */
+  count: z.number(),
+  /** Open B/C by category, largest first. */
+  byCategory: z.array(z.object({ category: z.string(), n: z.number() })),
+  oldestIssuedDate: z.string().nullable(),
+  /** Past the correction deadline HPD set. */
+  overdue: z.number(),
+  overdueMedianDays: z.number().nullable(),
+  /** True when the rows were capped, so the breakdown is of a subset. */
+  truncated: z.boolean(),
+  /** The single most severe open violation, for the verdict sentence. */
+  worst: z.object({
+    category: z.string(),
+    violationClass: z.string(),
+    issuedDate: z.string(),
+  }).nullable(),
+});
+export type OpenHazardousSummary = z.infer<typeof OpenHazardousSummary>;
 
 export const DatasetVersion = z.object({
   dataset: z.string(),
@@ -130,9 +179,33 @@ export const BuildingMetrics = z.object({
   /** null when cureRateN < SCORING_CONFIG.cureRateMinN -- suppressed, not zero. */
   cureRate: z.number().nullable(),
   cureRateN: z.number(),
+  /**
+   * Violations the city withdrew. Counted rather than listed: they score zero,
+   * are excluded from the repair rate on both sides, and shown in a table they
+   * read as repairs the landlord made, which is the opposite of what happened.
+   */
+  dismissedViolations: z.number().nullable(),
   /** Share of comparable buildings in the same NTA with a lighter record. */
   worseThanPctNta: z.number().nullable(),
   ntaSampleSize: z.number().nullable(),
+
+  /**
+   * What tenants reported, as opposed to what an inspector later confirmed.
+   * The ratio between these and the violation counts is the finding: many
+   * complaints and few violations means either nobody came out, or the
+   * condition was corrected before anyone did.
+   */
+  complaints3yr: z.number().nullable(),
+  complaintsEmergency3yr: z.number().nullable(),
+  complaintsOpen: z.number().nullable(),
+
+  /**
+   * Marshal-executed residential evictions. This is the only figure here about
+   * how an owner treats people rather than how they treat a building.
+   */
+  evictions3yr: z.number().nullable(),
+  evictionsTotal: z.number().nullable(),
+  lastEvictionDate: z.string().nullable(),
   /** Street address from HPD registration, used where no label was supplied. */
   address: z.string().nullable(),
   lat: z.number().nullable(),
@@ -279,8 +352,19 @@ export interface Report {
   metrics: BuildingMetrics | null;
   /** null when the inputs cannot support a score. Never defaulted to 100. */
   score: ScoreResult | null;
+  /**
+   * Aggregates for the summary panels, so they never need the list itself.
+   * Always present; the arrays below may be empty on a server render.
+   */
+  openHazardous: OpenHazardousSummary;
   violations: {
-    /** Violations matched to the supplied unit. Empty when no unit was given. */
+    /**
+     * Violations matched to the supplied unit. Empty when no unit was given.
+     *
+     * EMPTY ON A SERVER RENDER. The table that shows these is collapsed by
+     * default, so the page fetches them only when a reader opens it. Anything
+     * needing totals reads `openHazardous` or `metrics` instead.
+     */
     unit: ViolationRecord[];
     building: ViolationRecord[];
     /**

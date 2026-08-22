@@ -5,6 +5,7 @@ import {
   type DataQualityNotice,
   type BuildingMetrics,
   type DatasetVersion,
+  type OpenHazardousSummary,
 } from "@aptscore/contracts";
 import { scoreBuilding, SCORING_CONFIG, type ScoredViolation } from "@aptscore/scoring";
 import { normalizeApartment, matchesUnit } from "@aptscore/contracts";
@@ -14,6 +15,7 @@ import { nearbyLocation } from "./location";
 import { landlordPortfolio } from "./landlord";
 import { rentStabilization } from "./stabilization";
 import { benchmarksFor } from "./benchmarks";
+import { describeBbl } from './format';
 
 const CACHE_TTL_SECONDS = 60 * 60 * 24;
 /** Bound the per-request row count; the score decays old violations to nothing anyway. */
@@ -60,6 +62,13 @@ interface MetricsRow {
   cure_rate_n: number;
   worse_than_pct_nta: number | null;
   nta_sample_size: number | null;
+  dismissed_violations: number | null;
+  complaints_3yr: number | null;
+  complaints_emergency_3yr: number | null;
+  complaints_open: number | null;
+  evictions_3yr: number | null;
+  evictions_total: number | null;
+  last_eviction_date: Date | null;
   address: string | null;
   lat: number | null;
   lon: number | null;
@@ -81,6 +90,100 @@ interface ViolationRow {
   deadline: Date | null;
   apartment: string | null;
   rentimpairing: boolean | null;
+}
+
+/**
+ * Does this BBL name a real New York City tax lot?
+ *
+ * WHY THIS EXISTS. Building reports are server rendered and cached for thirty
+ * days. A ten digit BBL has ten billion possible values, so without this check
+ * anyone can walk the number space and have us render, and then permanently
+ * cache, a page per request. Each render is five queries against a database
+ * billed by the second. That is a cost amplifier, not just a load problem.
+ *
+ * Two primary key lookups. A lot the city has never heard of gets a 404 before
+ * any of the expensive work starts. A real lot with no HPD record still renders
+ * and still says so, which is the whole point of the "not in HPD" notice.
+ */
+export async function bblExists(bbl: string): Promise<boolean> {
+  if (!/^\d{10}$/.test(bbl)) return false;
+  try {
+    const rows = await query<{ ok: boolean }>(
+      `SELECT (EXISTS (SELECT 1 FROM aptscore.building_metrics WHERE bbl = $1)
+            OR EXISTS (SELECT 1 FROM aptscore.pluto WHERE bbl = $1)) AS ok`,
+      [bbl],
+    );
+    return rows[0]?.ok === true;
+  } catch {
+    // A database blip should not turn every address into a 404. Failing open
+    // here costs a render; failing closed would take the product down.
+    return true;
+  }
+}
+
+/**
+ * The dozen numbers the summary panels need, computed here instead of in the
+ * browser from a list of six hundred records.
+ *
+ * Scoped to open Class B and C so it matches the headline count exactly. An
+ * earlier version of this arithmetic counted every class and printed "113 of
+ * them" beneath a headline of 109, which is the kind of error that costs a
+ * records product its only asset.
+ */
+function summarizeOpenHazardous(
+  rows: ViolationRecord[],
+  truncated: boolean,
+): OpenHazardousSummary {
+  const severe = rows.filter(
+    (v) => v.outcome === 'open' && (v.violationClass === 'B' || v.violationClass === 'C'),
+  );
+
+  const counts = new Map<string, number>();
+  for (const v of severe) counts.set(v.category, (counts.get(v.category) ?? 0) + 1);
+
+  const DAY = 86_400_000;
+  const now = Date.now();
+  const overruns: number[] = [];
+  for (const v of severe) {
+    if (!v.correctByDate) continue;
+    const t = Date.parse(v.correctByDate);
+    if (!Number.isFinite(t)) continue;
+    const over = Math.floor((now - t) / DAY);
+    if (over > 0) overruns.push(over);
+  }
+  overruns.sort((a, b) => a - b);
+  const mid = Math.floor(overruns.length / 2);
+  const medianDays = overruns.length === 0 ? null
+    : overruns.length % 2 ? overruns[mid]!
+      : Math.round((overruns[mid - 1]! + overruns[mid]!) / 2);
+
+  const oldest = severe.reduce<ViolationRecord | null>(
+    (a, b) => (a === null || a.issuedDate <= b.issuedDate ? a ?? b : b), null);
+
+  // Class C outranks B; among equals the oldest still open is the worst.
+  const worst = severe.reduce<ViolationRecord | null>((a, b) => {
+    if (a === null) return b;
+    if (a.violationClass !== b.violationClass) return a.violationClass === 'C' ? a : b;
+    return a.issuedDate <= b.issuedDate ? a : b;
+  }, null);
+
+  return {
+    count: severe.length,
+    byCategory: [...counts.entries()]
+      .map(([category, n]) => ({ category, n }))
+      .sort((a, b) => b.n - a.n),
+    oldestIssuedDate: oldest?.issuedDate ?? null,
+    overdue: overruns.length,
+    overdueMedianDays: medianDays,
+    truncated,
+    worst: worst
+      ? {
+        category: worst.category,
+        violationClass: worst.violationClass,
+        issuedDate: worst.issuedDate,
+      }
+      : null,
+  };
 }
 
 export async function buildReport(req: ReportRequest): Promise<Report> {
@@ -143,7 +246,7 @@ export async function buildReport(req: ReportRequest): Promise<Report> {
 
   // A shared link carries only the BBL, so anything the caller did not supply
   // comes from our own record of the building.
-  const label = req.suggestion.label ?? metrics?.address ?? `BBL ${bbl}`;
+  const label = req.suggestion.label ?? metrics?.address ?? describeBbl(bbl);
   const lat = req.suggestion.lat ?? metrics?.lat ?? null;
   const lon = req.suggestion.lon ?? metrics?.lon ?? null;
 
@@ -184,13 +287,17 @@ export async function buildReport(req: ReportRequest): Promise<Report> {
     });
   }
 
-  notices.push({
-    code: "COMPLAINTS_NOT_LOADED",
-    severity: "info",
-    message:
-      "Tenant 311 complaints are not yet included in this report. " +
-      "Their absence does not mean no complaints were filed.",
-  });
+  // This notice used to fire unconditionally, because the code existed before
+  // the data did. It now fires only where it is true.
+  if (metrics && metrics.complaints3yr === null) {
+    notices.push({
+      code: "COMPLAINTS_NOT_LOADED",
+      severity: "info",
+      message:
+        "Tenant complaints to HPD are not loaded for this building. " +
+        "Their absence here does not mean none were filed.",
+    });
+  }
   for (const s of sources) {
     const budget = FRESHNESS_BUDGET_DAYS[s.dataset] ?? DEFAULT_FRESHNESS_BUDGET_DAYS;
     if (s.dataAsOf === null) {
@@ -258,6 +365,7 @@ export async function buildReport(req: ReportRequest): Promise<Report> {
     unit,
     metrics,
     score,
+    openHazardous: summarizeOpenHazardous(all, totalOnFile > all.length),
     violations: {
       unit: unitViolations,
       building: unit ? all.filter((v) => !matchesUnit(v.apartment, unit)) : all,
@@ -369,6 +477,15 @@ function toMetrics(r: MetricsRow, notices: DataQualityNotice[]): BuildingMetrics
     unitCountRes: r.unit_count_res,
     unitCountTotal: r.unit_count_total,
     unitCountEffective: r.unit_count_effective,
+    dismissedViolations: r.dismissed_violations,
+    complaints3yr: r.complaints_3yr,
+    complaintsEmergency3yr: r.complaints_emergency_3yr,
+    complaintsOpen: r.complaints_open,
+    evictions3yr: r.evictions_3yr,
+    evictionsTotal: r.evictions_total,
+    lastEvictionDate: r.last_eviction_date
+      ? r.last_eviction_date.toISOString().slice(0, 10)
+      : null,
     unitCountCorrected: Boolean(r.unit_count_corrected),
     yearBuilt: r.year_built,
     buildingClass: r.building_class,
@@ -408,11 +525,9 @@ function toViolation(r: ViolationRow): ViolationRecord {
     correctByDate: r.deadline ? r.deadline.toISOString().slice(0, 10) : null,
     apartment: normalizeApartment(r.apartment),
     rentImpairing: r.rentimpairing,
-    // HPD Online is keyed by HPD's own BuildingID, which the violation record
-    // carries. Falls back to the city's open-data record so every row still has
-    // a verifiable source even when BuildingID is missing.
-    sourceUrl: r.buildingid
-      ? `https://hpdonline.nyc.gov/hpdonline/building/${r.buildingid}/violations`
-      : `https://data.cityofnewyork.us/resource/wvxf-dwi5.json?violationid=${r.violationid}`,
+    // The link is derived where it is rendered rather than carried here: the
+    // URL is identical for nearly every row of a building, and repeating it
+    // cost 40KB on a report with 658 violations.
+    buildingId: r.buildingid ?? null,
   };
 }

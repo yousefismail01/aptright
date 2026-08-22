@@ -9,7 +9,7 @@
 export function Wordmark({ className = '' }: { className?: string }) {
   return (
     <span className={`inline-flex items-baseline gap-2 ${className}`}>
-      <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden className="translate-y-[3px]">
+      <svg width="27" height="27" viewBox="0 0 32 32" aria-hidden className="translate-y-[4px]">
         <rect width="32" height="32" rx="5" fill="var(--ink)" />
         <g fill="var(--paper)">
           <rect x="7" y="7" width="4.75" height="4.75" />
@@ -20,7 +20,7 @@ export function Wordmark({ className = '' }: { className?: string }) {
         <path d="M7 22h12.25v6.5H7z" fill="var(--paper)" />
         <rect x="12" y="25.25" width="2.5" height="3.25" fill="var(--ink)" />
       </svg>
-      <span className="font-display text-[1.35rem] leading-none tracking-tight">AptRight</span>
+      <span className="font-display text-[1.65rem] leading-none tracking-tight">AptRight</span>
     </span>
   );
 }

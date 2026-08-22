@@ -1,5 +1,6 @@
 import type { LandlordPortfolio } from '@aptscore/contracts';
 import { Provenance } from './Provenance';
+import { describeBbl } from '../../lib/format';
 
 /**
  * The owner's record across their whole portfolio.
@@ -32,14 +33,14 @@ export function Landlord({
   return (
     <section
       aria-labelledby="landlord-heading"
-      className="rounded-sm border border-rule bg-paper-raised p-6 shadow-card"
+      className="p-6"
     >
       <p className="eyebrow">The owner&rsquo;s wider record</p>
       <h2 id="landlord-heading" className="font-display mt-1 text-2xl leading-tight">
         HPD filings name {headOfficerName} on {buildingCount} buildings
       </h2>
 
-      <dl className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-sm border border-rule bg-rule sm:grid-cols-4">
+      <dl className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-rule bg-rule sm:grid-cols-4">
         {[
           { k: 'Buildings', v: buildingCount.toLocaleString(), tone: '' },
           {
@@ -85,7 +86,7 @@ export function Landlord({
               <li key={b.bbl} className="flex items-center justify-between gap-4 py-2.5 text-sm">
                 <span className="min-w-0">
                   <span className="block truncate font-medium">
-                    {b.address ?? `BBL ${b.bbl}`}
+                    {b.address ?? describeBbl(b.bbl)}
                   </span>
                   <span className="font-mono text-xs text-ink-faint">
                     {b.unitCountRes ? `${b.unitCountRes} apartments` : `BBL ${b.bbl}`}

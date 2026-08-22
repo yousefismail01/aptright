@@ -8,7 +8,7 @@ import type { DataQualityNotice } from '@aptscore/contracts';
 export function DataQuality({ notices }: { notices: DataQualityNotice[] }) {
   if (notices.length === 0) return null;
   return (
-    <section aria-labelledby="dq-heading" className="rounded-sm border border-rule bg-paper-raised p-6 shadow-card">
+    <section aria-labelledby="dq-heading" className="p-6">
       <h2 id="dq-heading" className="font-display text-xl">
         What we don&rsquo;t know
       </h2>

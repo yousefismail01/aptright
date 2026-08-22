@@ -113,10 +113,11 @@ export function AddressAutocomplete({ onSelect, selected, size = 'default', auto
           spellCheck={false}
           autoFocus={autoFocus}
           placeholder="e.g. 2400 Valentine Ave"
-          className={`w-full rounded-sm border border-rule bg-paper-raised pl-11 pr-4
-                      shadow-card outline-none transition-shadow
-                      placeholder:text-ink-faint focus:border-ink focus:shadow-lift
-                      ${hero ? 'py-4 text-lg md:text-xl' : 'py-3 text-base'}`}
+          className={`w-full rounded-sm bg-paper-well pl-11 pr-11 outline-none
+                      transition-colors hover:border-rule-strong focus:border-ink
+                      ${hero
+                        ? 'border-2 border-rule-strong py-4 text-lg placeholder:text-ink-faint md:text-xl'
+                        : 'border border-rule py-3 text-base placeholder:text-ink-mute'}`}
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
@@ -128,6 +129,20 @@ export function AddressAutocomplete({ onSelect, selected, size = 'default', auto
           onFocus={() => { if (items.length > 0) setOpen(true); }}
           onBlur={() => setTimeout(() => setOpen(false), 140)}
         />
+        {status === 'loading' && (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute right-4 top-1/2 flex -translate-y-1/2 gap-1"
+          >
+            {[0, 1, 2].map((i) => (
+              <span
+                key={i}
+                className="placeholder h-1 w-1 rounded-full"
+                style={{ animationDelay: `${i * 180}ms`, animationDuration: '1s' }}
+              />
+            ))}
+          </span>
+        )}
       </div>
 
       <p className="mt-2 min-h-[1.25rem] text-sm text-ink-faint" aria-live="polite">
@@ -135,7 +150,7 @@ export function AddressAutocomplete({ onSelect, selected, size = 'default', auto
         {status === 'error' &&
           'The city’s address service is down, and we have nothing saved for this search. Try again shortly.'}
         {status === 'idle' && selected && (
-          <span className="font-mono text-xs">BBL {selected.bbl}</span>
+          <span className="font-record text-xs">BBL {selected.bbl}</span>
         )}
         {status === 'idle' && !selected && stale &&
           'City address service is down. Showing addresses looked up earlier.'}
@@ -143,14 +158,24 @@ export function AddressAutocomplete({ onSelect, selected, size = 'default', auto
           'Pick one from the list. We only report on addresses the city can confirm.'}
       </p>
 
-      {open && (
+      {(open || status === 'loading') && (
         <ul
           id={listboxId}
           role="listbox"
           aria-label="Address suggestions"
-          className="absolute z-20 mt-1 max-h-80 w-full overflow-auto rounded-sm border border-ink
-                     bg-paper-raised shadow-lift"
+          className="absolute z-20 mt-1 max-h-80 w-full overflow-auto rounded-sm
+                     border border-rule-strong bg-paper-raised"
         >
+          {/* Rows arriving, in the shape they will arrive in. An empty box
+              under a field someone is typing into reads as "no match". */}
+          {status === 'loading' && items.length === 0 && [0, 1, 2].map((i) => (
+            <li key={`ph-${i}`} className="border-b border-rule-soft px-4 py-3 last:border-b-0">
+              <div className="placeholder h-3.5" style={{
+                width: `${72 - i * 14}%`, animationDelay: `${i * 120}ms`,
+              }} />
+              <div className="placeholder placeholder-slow mt-1.5 h-2.5 w-24" />
+            </li>
+          ))}
           {items.length === 0 && status !== 'loading' && (
             <li className="px-4 py-3.5 text-sm text-ink-faint">
               {status === 'error'
@@ -164,7 +189,7 @@ export function AddressAutocomplete({ onSelect, selected, size = 'default', auto
               id={`${listboxId}-opt-${i}`}
               role="option"
               aria-selected={i === active}
-              className={`cursor-pointer border-b border-rule px-4 py-3 last:border-b-0
+              className={`cursor-pointer border-b border-rule-soft px-4 py-3 last:border-b-0
                           ${i === active ? 'bg-ink text-paper' : ''}`}
               onMouseEnter={() => setActive(i)}
               onMouseDown={(e) => { e.preventDefault(); choose(s); }}

@@ -10,7 +10,7 @@ export function ScoreBar({
   return (
     <section
       aria-labelledby="cond-heading"
-      className="rounded-sm border border-rule bg-paper-raised p-6 shadow-card"
+      className="p-6"
     >
       <div className="flex items-baseline justify-between gap-4">
         <h2 id="cond-heading" className="font-display text-xl">Building condition</h2>

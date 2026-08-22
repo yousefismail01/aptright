@@ -22,14 +22,36 @@ export function encodeEntry(e: CompareEntry): string {
   return [e.bbl, e.lat, e.lon, e.unit ?? '', e.label].join('~');
 }
 
+/**
+ * Anything reaching here came out of a URL somebody was handed, so none of it
+ * is trusted. React escapes markup, which rules out script injection, but a
+ * crafted link could still put arbitrary sentences on an aptright.com page
+ * under our own header. Bounding the length and dropping control characters
+ * keeps a shared comparison to what it claims to be: an address label.
+ */
+const MAX_LABEL = 200;
+const MAX_UNIT = 16;
+
+// eslint-disable-next-line no-control-regex
+const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028\u2029\u202a-\u202e\ufeff]/g;
+
+function clean(value: string, max: number): string {
+  return value.replace(CONTROL_CHARS, '').trim().slice(0, max);
+}
+
 export function decodeEntry(raw: string): CompareEntry | null {
   const [bbl, lat, lon, unit, ...rest] = raw.split('~');
-  const label = rest.join('~');
-  if (!bbl || !/^\d{10}$/.test(bbl) || !label) return null;
+  if (!bbl || !/^\d{10}$/.test(bbl)) return null;
+  const label = clean(rest.join('~'), MAX_LABEL);
+  if (!label) return null;
   const latN = Number(lat);
   const lonN = Number(lon);
-  if (!Number.isFinite(latN) || !Number.isFinite(lonN)) return null;
-  return { bbl, lat: latN, lon: lonN, label, ...(unit ? { unit } : {}) };
+  // Bounded to the planet: these feed distance maths and a map link, and an
+  // out-of-range pair describes no lot in New York.
+  if (!Number.isFinite(latN) || Math.abs(latN) > 90) return null;
+  if (!Number.isFinite(lonN) || Math.abs(lonN) > 180) return null;
+  const cleanUnit = unit ? clean(unit, MAX_UNIT) : '';
+  return { bbl, lat: latN, lon: lonN, label, ...(cleanUnit ? { unit: cleanUnit } : {}) };
 }
 
 export function entriesToHref(entries: CompareEntry[]): string {

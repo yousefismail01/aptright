@@ -2,7 +2,7 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "aptscore-web",
+      "name": "aptright-web",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["-C", "apps/web", "dev"],
       "port": 3000

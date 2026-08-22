@@ -80,3 +80,25 @@ describe('buildSyncUrl cursor is a total order', () => {
     expect(w).toContain(":id > 'row-x'");
   });
 });
+
+describe('watermark ids as Socrata actually formats them', () => {
+  // Every one of these came back from the live dataset. The guard rejected the
+  // tilde form and stopped the citywide sync dead, so they are pinned here.
+  it.each([
+    'row-93bp-fcpm~ai3f',
+    'row-dwh5~z5wr.d3tc',
+    'row-xt5a_gke6~fstm',
+    'row-upt5-edp6_5uxb',
+  ])('accepts %s', (id) => {
+    expect(() => buildSyncUrl('2026-08-01T00:00:00', 5000, '1', id)).not.toThrow();
+  });
+
+  it.each([
+    "row-abc' OR '1'='1",
+    'row-abc"; DROP TABLE',
+    'row-abc\\x',
+    ' ',
+  ])('still refuses %s', (id) => {
+    expect(() => buildSyncUrl('2026-08-01T00:00:00', 5000, '1', id)).toThrow(/opaque token/);
+  });
+});

@@ -70,14 +70,17 @@ export function SearchBox({
               value={unit}
               onChange={(e) => setUnit(e.target.value)}
               placeholder="4A"
-              className="w-24 rounded-sm border border-rule bg-paper-raised px-3 py-1.5 text-sm
-                         font-mono placeholder:text-ink-faint focus:border-ink focus:outline-none"
+              className="w-24 rounded-sm border border-rule bg-paper-well px-3 py-1.5 text-sm
+                         font-record transition-colors placeholder:text-ink-mute
+                         hover:border-rule-strong focus:border-ink focus:outline-none"
             />
             <button
               type="submit"
               disabled={!selected || going}
               className="rounded-sm bg-ink px-4 py-1.5 text-sm font-medium text-paper
-                         disabled:cursor-not-allowed disabled:bg-rule disabled:text-ink-faint"
+                         transition-colors hover:bg-ink-soft active:bg-ink
+                         disabled:cursor-not-allowed disabled:bg-rule disabled:text-ink-mute
+                         disabled:hover:bg-rule"
             >
               {going ? 'Checking…' : 'Get report'}
             </button>
