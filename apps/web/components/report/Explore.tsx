@@ -117,12 +117,6 @@ export function Explore({ location, area, lat, lon, label }: {
             }`}
           >
             {t.label}
-            <span className={`font-record ml-1.5 text-xs ${
-              active === t.id ? 'text-ink-faint' : 'text-ink-mute'
-            }`}
-            >
-              {t.count}
-            </span>
           </button>
         ))}
       </div>

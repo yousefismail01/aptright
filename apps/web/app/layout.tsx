@@ -4,7 +4,6 @@ import { SITE_URL } from '../lib/site';
 import { SiteHeader } from '../components/chrome/SiteHeader';
 import { SiteFooter } from '../components/chrome/SiteFooter';
 import { Analytics } from '@vercel/analytics/next';
-import { SpeedInsights } from '@vercel/speed-insights/next';
 
 export const metadata: Metadata = {
   // Everything absolute is built from this: canonical URL, og:image,
@@ -49,25 +48,28 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SiteFooter />
 
         {/*
-          Vercel's own analytics and Core Web Vitals, and nothing else.
+          Vercel's own page-view counter, and nothing else.
 
-          BOTH ARE SAME-ORIGIN. Their scripts are served from /_vercel/... on
-          this domain and beacon back to the same place, so the Content Security
-          Policy needs no opening for them: no third-party script host, no
+          IT IS SAME-ORIGIN. The script is served from /_vercel/insights on this
+          domain and beacons back to the same place, so the Content Security
+          Policy needs no opening for it: no third-party script host, no
           third-party connect host, nothing added to the list of parties that
-          learn a reader was here. That is the reason to prefer these over a
-          hosted analytics product, and it is worth keeping true -- if either of
-          these ever needs an external origin whitelisted, that is a decision to
-          make deliberately rather than a header to widen.
+          learn a reader was here. That is the reason to prefer it over a hosted
+          analytics product, and it is worth keeping true -- if it ever needs an
+          external origin whitelisted, that is a decision to make deliberately
+          rather than a header to widen.
 
           NO COOKIES AND NO CROSS-SITE IDENTIFIER, so there is nothing here that
           requires a consent banner in the jurisdictions that mandate one. What
-          they do collect is disclosed in the privacy policy, because a page
-          that exists to tell people what is on the record about a building
-          should say what goes on the record about them.
+          it does collect is disclosed in the privacy policy, because a page that
+          exists to tell people what is on the record about a building should say
+          what goes on the record about them.
+
+          Speed Insights is deliberately absent: it is a separately billed
+          product on this account, and a script that beacons measurements into a
+          dashboard nobody can open is pure cost to the reader.
         */}
         <Analytics />
-        <SpeedInsights />
       </body>
     </html>
   );

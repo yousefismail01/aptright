@@ -13,7 +13,6 @@
     "@aptscore/contracts": "workspace:*",
     "@aptscore/scoring": "workspace:*",
     "@vercel/analytics": "^2.0.1",
-    "@vercel/speed-insights": "^2.0.0",
     "next": "^15.5.23",
     "pg": "^8.13.1",
     "react": "^19.2.0",

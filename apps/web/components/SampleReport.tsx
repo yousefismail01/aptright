@@ -57,19 +57,6 @@ export function SampleReport() {
         </div>
       </div>
 
-      <div className="border-t border-rule bg-paper-sunk/60 p-4">
-        <p className="eyebrow">Ask at the viewing</p>
-        <ol className="mt-2 space-y-1.5 text-sm">
-          <li className="flex gap-2.5">
-            <span className="font-mono text-xs text-ink-faint">1</span>
-            <span>There is an open lead paint violation from February. Ask when it will be corrected.</span>
-          </li>
-          <li className="flex gap-2.5">
-            <span className="font-mono text-xs text-ink-faint">2</span>
-            <span>Ask whether this apartment is rent stabilized, and get it in writing.</span>
-          </li>
-        </ol>
-      </div>
 
       <figcaption className="border-t border-rule px-4 py-3 text-xs text-ink-faint">
         A real building in Hamilton Heights.{' '}
