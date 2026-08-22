@@ -6,11 +6,11 @@ export const metadata: Metadata = {
   title: 'Privacy | AptRight',
   description:
     'What AptRight collects, which is very little. No accounts, no cookies, no advertising '
-    + 'trackers, and saved buildings that never leave your browser.',
+    + 'trackers of our own, and saved buildings that never leave your browser.',
   alternates: { canonical: '/privacy' },
 };
 
-const UPDATED = '21 August 2026';
+const UPDATED = '22 August 2026';
 
 export default function Privacy() {
   return (
@@ -28,8 +28,8 @@ export default function Privacy() {
             {[
               ['No account, ever.',
                 'You never give us a name, an email or a password, because nothing here asks for one.'],
-              ['No cookies and no trackers.',
-                'We set no cookies at all. There is no analytics script, no advertising pixel and no session identifier on any page of this site.'],
+              ['We set no cookies and run no trackers.',
+                'No analytics script, no advertising pixel, no session identifier. The map on a building report is Google\u2019s and may set its own cookies, which is the one exception and is described below.'],
               ['Your saved buildings stay in your browser.',
                 'The buildings you save live in your own browser storage. They are never transmitted to us and we cannot see them.'],
               ['We do not sell anything about you.',
@@ -75,6 +75,14 @@ export default function Privacy() {
             list, no device fingerprint, no cross site tracking. We do not buy data about you from
             anyone and we do not sell or share data about you with anyone.
           </p>
+          <p>
+            <strong className="text-ink">The map is the exception worth naming.</strong> Building
+            reports embed a Google map, and it loads with the page rather than waiting to be asked.
+            That means Google sees your IP address and the coordinates of the building on screen
+            whenever you open a report, under their privacy policy rather than this one. Nothing we
+            hold is sent to them, and there is no way for us to link that view back to you, because
+            we never knew who you were.
+          </p>
         </Section>
 
         <Section id="saved" eyebrow="Saved buildings" title="The buildings you save">
@@ -97,6 +105,7 @@ export default function Privacy() {
               ['Neon', 'Runs the database holding the city records and the cached address searches.', 'https://neon.com/privacy-policy'],
               ['NYC GeoSearch', 'The city address service your search text is forwarded to. Operated by the Department of City Planning.', 'https://geosearch.planninglabs.nyc'],
               ['Google Fonts', 'Serves the two typefaces this site uses. Loading a font from Google reveals your IP address to Google, as it would on any site using their fonts.', 'https://policies.google.com/privacy'],
+              ['Google Maps', 'Draws the map on a building report. The map loads with the page, so viewing a report tells Google your IP address and which building you are looking at, and Google may set its own cookies. It is the only third party on this site that learns anything about what you looked at.', 'https://policies.google.com/privacy'],
             ].map(([name, what, href]) => (
               <li key={name} className="border-b border-rule-soft pb-3 last:border-b-0">
                 <a

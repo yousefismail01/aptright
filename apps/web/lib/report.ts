@@ -6,6 +6,8 @@ import {
   type BuildingMetrics,
   type DatasetVersion,
   type OpenHazardousSummary,
+  type Trend,
+  type TrendYear,
 } from "@aptscore/contracts";
 import { scoreBuilding, SCORING_CONFIG, type ScoredViolation } from "@aptscore/scoring";
 import { normalizeApartment, matchesUnit } from "@aptscore/contracts";
@@ -38,6 +40,14 @@ const FRESHNESS_BUDGET_DAYS: Record<string, number> = {
   pluto_latest: 270, // a few releases a year
 };
 const DEFAULT_FRESHNESS_BUDGET_DAYS = 60;
+
+interface TrendRow {
+  yr: number;
+  issued: number;
+  assessable: number;
+  on_time: number;
+  still_open: number;
+}
 
 interface MetricsRow {
   bbl: string;
@@ -186,6 +196,51 @@ function summarizeOpenHazardous(
   };
 }
 
+/**
+ * Direction of travel, from the yearly on-time correction rate.
+ *
+ * Two windows: the two most recent complete years against the years before
+ * them. Each needs at least MIN_ASSESSABLE violations whose deadline has
+ * passed, because a rate off four records is noise wearing a number's clothes.
+ *
+ * The threshold is fifteen percentage points. Below that, two windows of a
+ * building's own record differ by about as much as chance, and calling that a
+ * change would put a finding on a coin flip.
+ */
+const MIN_ASSESSABLE = 10;
+const CHANGE_POINTS = 15;
+
+function summarizeTrend(years: TrendYear[]): Trend {
+  const empty: Trend = {
+    years, direction: 'unknown', recentRate: null, priorRate: null, changePoints: null,
+  };
+  if (years.length < 2) return empty;
+
+  const cutoff = years[years.length - 1]!.year - 1;   // the last two complete years
+  const recent = years.filter((y) => y.year >= cutoff);
+  const prior = years.filter((y) => y.year < cutoff);
+
+  const sum = (rows: TrendYear[], k: 'assessable' | 'onTime') =>
+    rows.reduce((n, y) => n + y[k], 0);
+
+  const nRecent = sum(recent, 'assessable');
+  const nPrior = sum(prior, 'assessable');
+  if (nRecent < MIN_ASSESSABLE || nPrior < MIN_ASSESSABLE) return empty;
+
+  const recentRate = sum(recent, 'onTime') / nRecent;
+  const priorRate = sum(prior, 'onTime') / nPrior;
+  const points = Math.round((recentRate - priorRate) * 100);
+
+  return {
+    years,
+    direction: points >= CHANGE_POINTS ? 'improving'
+      : points <= -CHANGE_POINTS ? 'worsening' : 'steady',
+    recentRate: Math.round(recentRate * 1000) / 1000,
+    priorRate: Math.round(priorRate * 1000) / 1000,
+    changePoints: points,
+  };
+}
+
 export async function buildReport(req: ReportRequest): Promise<Report> {
   const bbl = req.suggestion.bbl;
   const unit = normalizeApartment(req.unit ?? null);
@@ -198,7 +253,7 @@ export async function buildReport(req: ReportRequest): Promise<Report> {
   // each other, and each round trip to a managed database costs far more than
   // the query itself -- awaiting them in sequence spent most of the request
   // waiting rather than working.
-  const [metricsRows, violationRows, totalRows, sources, landlord] =
+  const [metricsRows, violationRows, totalRows, sources, landlord, trendRows] =
     await Promise.all([
     query<MetricsRow>(`SELECT * FROM aptscore.building_metrics WHERE bbl = $1`, [bbl]),
     query<ViolationRow>(
@@ -216,6 +271,20 @@ export async function buildReport(req: ReportRequest): Promise<Report> {
     ),
     loadSources(),
     landlordPortfolio(bbl).catch(() => null),
+    query<TrendRow>(
+      `SELECT extract(year from issued_date)::int          AS yr,
+              count(*)::int                                 AS issued,
+              count(*) FILTER (WHERE deadline < current_date
+                                 AND outcome <> 'dismissed')::int AS assessable,
+              count(*) FILTER (WHERE outcome = 'closedOnTime')::int AS on_time,
+              count(*) FILTER (WHERE outcome = 'open')::int  AS still_open
+         FROM aptscore.violation_scored
+        WHERE bbl = $1
+          AND issued_date >= date_trunc('year', current_date) - INTERVAL '6 years'
+          AND issued_date <  date_trunc('year', current_date)
+        GROUP BY 1 ORDER BY 1`,
+      [bbl],
+    ).catch(() => [] as TrendRow[]),
     // Independent of the violation data: a building we hold no HPD records for
     // still has trains and parks near it, and that is genuinely useful.
   ]);
@@ -366,6 +435,13 @@ export async function buildReport(req: ReportRequest): Promise<Report> {
     metrics,
     score,
     openHazardous: summarizeOpenHazardous(all, totalOnFile > all.length),
+    trend: summarizeTrend(trendRows.map((r) => ({
+      year: r.yr,
+      issued: r.issued,
+      assessable: r.assessable,
+      onTime: r.on_time,
+      stillOpen: r.still_open,
+    }))),
     violations: {
       unit: unitViolations,
       building: unit ? all.filter((v) => !matchesUnit(v.apartment, unit)) : all,

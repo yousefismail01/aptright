@@ -22,12 +22,17 @@ const csp = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
   // data: covers the inline SVG icons; blob: covers the generated OG images.
+  // The map's own tiles come from inside its frame, so img-src does not need
+  // opening for it. data: covers the inline SVG icons, blob: the OG images.
   "img-src 'self' data: blob:",
   // The browser only ever calls our own API. Nothing third-party, no beacons.
   "connect-src 'self'",
   "manifest-src 'self'",
   "worker-src 'self' blob:",
-  "frame-src 'none'",
+  // Google's Maps Embed API, and nothing else. Narrow on purpose: this is the
+  // only third party allowed to frame anything on this site, and the embed is
+  // the only reason the directive is not 'none'.
+  "frame-src https://www.google.com",
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'self'",

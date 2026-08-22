@@ -143,6 +143,52 @@ export const OpenHazardousSummary = z.object({
 });
 export type OpenHazardousSummary = z.infer<typeof OpenHazardousSummary>;
 
+/**
+ * Whether a building is getting better or worse, year by year.
+ *
+ * WHY THE RATE AND NOT THE COUNT. Violations issued per year is the obvious
+ * trend line and it is close to useless on its own, because it measures how
+ * often an inspector turned up as much as how the building was kept. A count
+ * that halves can mean repairs or it can mean nobody came.
+ *
+ * The share corrected inside the city's own deadline is a rate, so inspection
+ * volume divides out of it. A landlord who fixed 85% on time and now fixes 0%
+ * has changed, and no amount of inspection scheduling explains that away. Real
+ * buildings in this dataset move that far in both directions.
+ *
+ * The current year is excluded entirely. In August a partial year reads as a
+ * collapse in violations and a plunge in the fixed rate, because recent
+ * citations have not reached their deadlines yet.
+ */
+export const TrendYear = z.object({
+  year: z.number().int(),
+  /** Violations issued that year. Context, not the signal: see above. */
+  issued: z.number(),
+  /** Those whose correction deadline has passed and were not withdrawn. */
+  assessable: z.number(),
+  /** Of the assessable ones, how many were corrected in time. */
+  onTime: z.number(),
+  /** Still open today, whichever year they were issued in. */
+  stillOpen: z.number(),
+});
+export type TrendYear = z.infer<typeof TrendYear>;
+
+export const Trend = z.object({
+  years: z.array(TrendYear),
+  /**
+   * `unknown` when either window holds too few assessable violations to say
+   * anything. Saying "stable" off four records would be inventing a finding.
+   */
+  direction: z.enum(['improving', 'worsening', 'steady', 'unknown']),
+  /** Share fixed on time across the two most recent complete years. */
+  recentRate: z.number().nullable(),
+  /** The same across the years before those. */
+  priorRate: z.number().nullable(),
+  /** Percentage points of change, positive meaning more get fixed in time. */
+  changePoints: z.number().nullable(),
+});
+export type Trend = z.infer<typeof Trend>;
+
 export const DatasetVersion = z.object({
   dataset: z.string(),
   sourceUrl: z.string(),
@@ -357,6 +403,8 @@ export interface Report {
    * Always present; the arrays below may be empty on a server render.
    */
   openHazardous: OpenHazardousSummary;
+  /** Direction of travel, from the yearly on-time correction rate. */
+  trend: Trend;
   violations: {
     /**
      * Violations matched to the supplied unit. Empty when no unit was given.

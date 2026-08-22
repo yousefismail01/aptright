@@ -4,6 +4,7 @@ import { SiteSchema } from './SiteSchema';
 import { freshness } from '../lib/freshness';
 import { SearchBox } from '../components/SearchBox';
 import { SampleReport } from '../components/SampleReport';
+import { HeroBackdrop } from '../components/HeroBackdrop';
 
 export const metadata: Metadata = {
   description:
@@ -31,7 +32,10 @@ export default async function Home() {
       {/* and there is nothing to scroll past to reach it.                  */}
       {/* ---------------------------------------------------------------- */}
       <section className="relative overflow-hidden border-b border-rule">
-        {/* Faint lot-line grid: the city as a tax map. */}
+        <HeroBackdrop />
+
+        {/* Faint lot-line grid: the city as a tax map. Drawn over the photo,
+            because the grid is the house style and the photo is the guest. */}
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0 opacity-[0.35]"

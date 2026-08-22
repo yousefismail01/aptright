@@ -4,6 +4,25 @@ import { useState } from 'react';
 import type { LocationContext, NearbyPlace } from '@aptscore/contracts';
 import { Provenance } from './Provenance';
 import { RouteBullet } from './RouteBullet';
+import { LocationMap } from './LocationMap';
+
+/**
+ * Miles, because that is the unit a New Yorker judges a walk in. The metres we
+ * store are what the haversine produced; converting at the edge keeps the
+ * stored figure honest and the shown figure legible.
+ */
+function miles(m: number): string {
+  const mi = m / 1609.34;
+  // Two decimals throughout: most of these are under a quarter mile, and one
+  // decimal collapses half the list to "0.1 miles".
+  return `${mi.toFixed(2)} ${mi === 1 ? 'mile' : 'miles'}`;
+}
+
+/** Where a "view on Google Maps" link should search, per tab. */
+const MAPS_QUERY: Record<string, string> = {
+  trains: 'subway+station', parks: 'park', schools: 'school',
+  colleges: 'college', museums: 'museum', libraries: 'library',
+};
 
 function Row({
   title, sub, right, rightSub,
@@ -15,8 +34,8 @@ function Row({
         {sub && <span className="block text-xs text-ink-faint">{sub}</span>}
       </span>
       <span className="shrink-0 text-right">
-        <span className="block font-mono text-sm">{right}</span>
-        {rightSub && <span className="block font-mono text-[0.7rem] text-ink-faint">{rightSub}</span>}
+        <span className="font-record block text-sm">{right}</span>
+        {rightSub && <span className="font-record block text-[0.7rem] text-ink-faint">{rightSub}</span>}
       </span>
     </li>
   );
@@ -31,8 +50,8 @@ function places(list: NearbyPlace[], empty: string) {
           key={p.name + p.distanceM}
           title={p.name}
           sub={p.subtype ?? undefined}
-          right={`~${p.walkMinutes} min`}
-          rightSub={p.distanceM < 1000 ? `${p.distanceM} m` : `${(p.distanceM / 1000).toFixed(1)} km`}
+          right={miles(p.distanceM)}
+          rightSub={`~${p.walkMinutes} min walk`}
         />
       ))}
     </ul>
@@ -47,7 +66,13 @@ function places(list: NearbyPlace[], empty: string) {
  * trains. Showing one at a time keeps the section short and lets people go
  * straight to the thing they care about.
  */
-export function Explore({ location, area }: { location: LocationContext; area: string | null }) {
+export function Explore({ location, area, lat, lon, label }: {
+  location: LocationContext;
+  area: string | null;
+  lat: number | null;
+  lon: number | null;
+  label: string;
+}) {
   const tabs = [
     { id: 'trains', label: 'Trains', count: location.stations.length },
     { id: 'parks', label: 'Parks', count: location.parks.length },
@@ -67,28 +92,47 @@ export function Explore({ location, area }: { location: LocationContext; area: s
         Explore {area ?? 'the neighborhood'}
       </h2>
 
-      <div role="tablist" aria-label="Nearby places" className="mt-4 flex flex-wrap gap-1.5">
+      {/* Underlined tabs on a shared rule rather than pills. One horizontal
+          run that scrolls: wrapping turned six categories into three ragged
+          rows on a phone and made the selected one hard to find. The marker is
+          the same 2px ink edge the site header uses for the section you are in,
+          so "selected" means one thing everywhere. */}
+      <div
+        role="tablist"
+        aria-label="Nearby places"
+        className="-mx-6 mt-5 flex gap-6 overflow-x-auto border-b border-rule px-6
+                   [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
         {tabs.map((t) => (
           <button
             key={t.id}
             role="tab"
             aria-selected={active === t.id}
             onClick={() => setActive(t.id)}
-            className={`rounded-sm border px-3.5 py-1.5 text-sm transition-colors ${
+            className={`-mb-px shrink-0 whitespace-nowrap border-b-2 pb-2.5 text-[0.95rem]
+                        transition-colors ${
               active === t.id
-                ? 'border-ink bg-ink text-paper'
-                : 'border-rule text-ink-soft hover:border-rule-strong hover:text-ink'
+                ? 'border-ink font-medium text-ink'
+                : 'border-transparent text-ink-soft hover:text-ink'
             }`}
           >
             {t.label}
-            <span className={`ml-1.5 font-mono text-xs ${active === t.id ? 'text-paper/60' : 'text-ink-faint'}`}>
+            <span className={`font-record ml-1.5 text-xs ${
+              active === t.id ? 'text-ink-faint' : 'text-ink-mute'
+            }`}
+            >
               {t.count}
             </span>
           </button>
         ))}
       </div>
 
-      <div className="mt-4" role="tabpanel">
+      <div className="mt-5 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-5">
+        <div role="tabpanel">
+          <h3 className="font-display text-lg leading-tight">
+            {tabs.find((t) => t.id === active)?.label}
+          </h3>
+          <div className="mt-3">
         {active === 'trains' && (
           <ul className="divide-y divide-rule-soft">
             {location.stations.map((s) => (
@@ -96,16 +140,19 @@ export function Explore({ location, area }: { location: LocationContext; area: s
                 <span className="min-w-0">
                   <span className="flex flex-wrap items-center gap-1.5">
                     {s.routes.map((r) => <RouteBullet key={r} route={r} />)}
-                    <span className="ml-1 truncate text-sm font-medium">{s.stopName}</span>
+                    <span className="ml-1 truncate text-sm">
+                      <span className="text-ink-faint">at </span>
+                      <span className="font-medium">{s.stopName}</span>
+                    </span>
                   </span>
                   {s.hasElevatorEntrance && (
                     <span className="mt-1 block text-xs text-ink-faint">Has an elevator entrance</span>
                   )}
                 </span>
                 <span className="shrink-0 text-right">
-                  <span className="block font-mono text-sm">~{s.walkMinutes} min</span>
-                  <span className="block font-mono text-[0.7rem] text-ink-faint">
-                    {s.distanceM < 1000 ? `${s.distanceM} m` : `${(s.distanceM / 1000).toFixed(1)} km`}
+                  <span className="font-record block text-sm">{miles(s.distanceM)}</span>
+                  <span className="font-record block text-[0.7rem] text-ink-faint">
+                    ~{s.walkMinutes} min walk
                   </span>
                 </span>
               </li>
@@ -121,8 +168,8 @@ export function Explore({ location, area }: { location: LocationContext; area: s
                 title={p.name}
                 sub={[p.category?.toLowerCase(), p.acres ? `${p.acres.toLocaleString()} acres` : null]
                   .filter(Boolean).join(' · ')}
-                right={p.adjacent ? 'Adjacent' : `~${p.walkMinutes} min`}
-                rightSub={p.adjacent ? undefined : `${p.distanceM} m`}
+                right={p.adjacent ? 'Adjacent' : miles(p.distanceM)}
+                rightSub={p.adjacent ? undefined : `~${p.walkMinutes} min walk`}
               />
             ))}
           </ul>
@@ -132,6 +179,27 @@ export function Explore({ location, area }: { location: LocationContext; area: s
         {active === 'colleges' && places(location.colleges, 'No colleges within a 20 minute walk.')}
         {active === 'museums' && places(location.museums, 'No museums within a 20 minute walk.')}
         {active === 'libraries' && places(location.libraries, 'No libraries within a 20 minute walk.')}
+          </div>
+
+          {/* The reference's escape hatch: everything here is walking distance
+              from one point, and at some stage a reader wants the real map for
+              directions rather than a list of straight line estimates. */}
+          {lat !== null && lon !== null && (
+            <a
+              href={`https://www.google.com/maps/search/${MAPS_QUERY[active] ?? ''}/@${lat},${lon},16z`}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-4 inline-block text-sm font-medium text-note underline
+                         decoration-note/40 underline-offset-4 hover:decoration-note"
+            >
+              View {(tabs.find((t) => t.id === active)?.label ?? '').toLowerCase()} on Google Maps
+            </a>
+          )}
+        </div>
+
+        <div className="mt-4 lg:mt-0">
+          <LocationMap lat={lat} lon={lon} label={label} />
+        </div>
       </div>
 
       <Provenance>

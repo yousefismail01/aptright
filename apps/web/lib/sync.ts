@@ -287,6 +287,15 @@ export async function syncViolations(budgetMs = DEFAULT_BUDGET_MS): Promise<Sync
     );
     buildingsRebuilt = Number(r?.refresh_building_metrics ?? 0);
 
+    // refresh_building_metrics deletes and reinserts, and its INSERT predates
+    // lat, lon and unit_count_effective, so those come back NULL every time it
+    // runs. That silently cost 11,370 buildings their coordinates and their
+    // per-apartment denominator before a map made it visible. See migration 024.
+    await queryLong(
+      `SELECT aptscore.refresh_derived_columns($1::text[])`,
+      [Array.from(touched)],
+    );
+
     // Weighted load is per-building and can be scoped to what changed.
     await queryLong(`SELECT aptscore.refresh_weighted_load()`);
 

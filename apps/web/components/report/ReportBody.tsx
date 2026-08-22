@@ -9,6 +9,7 @@ import { RentStabilization } from './RentStabilization';
 import { Landlord } from './Landlord';
 import { Explore } from './Explore';
 import { Complaints } from './Complaints';
+import { TrendPanel } from './TrendPanel';
 import { LazyViolations } from './LazyViolations';
 import { DataQuality } from './DataQuality';
 import { Sources } from './Sources';
@@ -58,6 +59,17 @@ export function ReportBody({ report }: { report: Report }) {
         </Panel>
       )}
 
+      {report.trend.years.length > 0 && (
+        <Panel
+          title="Getting better or worse"
+          tone={report.trend.direction === 'improving' ? 'good'
+            : report.trend.direction === 'worsening' ? 'signal' : 'neutral'}
+          summary={trendSummary(report)}
+        >
+          <TrendPanel report={report} />
+        </Panel>
+      )}
+
       {report.rentStabilization && (
         <Panel
           title="Rent regulation"
@@ -100,7 +112,13 @@ export function ReportBody({ report }: { report: Report }) {
 
       {report.location && (
         <Panel title="Around here" summary={locationSummary(report)}>
-          <Explore location={report.location} area={report.metrics?.nta ?? null} />
+          <Explore
+            location={report.location}
+            area={report.metrics?.nta ?? null}
+            lat={report.address.lat}
+            lon={report.address.lon}
+            label={report.address.label.replace(/, USA$/, '')}
+          />
         </Panel>
       )}
 
@@ -204,6 +222,19 @@ function AtAGlance({ report }: { report: Report }) {
    One-line summaries for each collapsed panel. Most readers will never see more
    of a section than this, so each has to carry the finding on its own.
 --------------------------------------------------------------------------- */
+
+function trendSummary(report: Report) {
+  const t = report.trend;
+  if (t.direction === 'unknown' || t.changePoints === null) {
+    return 'Too few violations have reached their deadline to compare';
+  }
+  const now = Math.round((t.recentRate ?? 0) * 100);
+  const before = Math.round((t.priorRate ?? 0) * 100);
+  if (t.direction === 'steady') return `Fixing ${now}% on time, about the same as before`;
+  return t.direction === 'improving'
+    ? `Fixing ${now}% on time, up from ${before}%`
+    : `Fixing ${now}% on time, down from ${before}%`;
+}
 
 function complaintsTone(report: Report) {
   const m = report.metrics;
