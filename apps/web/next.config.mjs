@@ -17,7 +17,13 @@ const dev = process.env.NODE_ENV === 'development';
 
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''}`,
+  // In production both Vercel scripts are served from /_vercel on this domain,
+  // so 'self' covers them and no third-party script host is whitelisted. In
+  // development the analytics package loads its debug build from
+  // va.vercel-scripts.com instead, which the policy would otherwise block and
+  // fill the console with. Allowed for dev only: production must not learn to
+  // trust that origin.
+  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval' https://va.vercel-scripts.com" : ''}`,
   // Tailwind emits a stylesheet, but Next still inlines critical styles.
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",

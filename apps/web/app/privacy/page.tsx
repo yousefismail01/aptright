@@ -28,8 +28,8 @@ export default function Privacy() {
             {[
               ['No account, ever.',
                 'You never give us a name, an email or a password, because nothing here asks for one.'],
-              ['We set no cookies and run no trackers.',
-                'No analytics script, no advertising pixel, no session identifier. The map on a building report is Google\u2019s and may set its own cookies, which is the one exception and is described below.'],
+              ['We set no cookies and run no advertising trackers.',
+                'No advertising pixel, no session identifier, nothing that follows you to another site. There is a cookieless page-view counter, described below, and the map on a building report is Google\u2019s and may set its own cookies.'],
               ['Your saved buildings stay in your browser.',
                 'The buildings you save live in your own browser storage. They are never transmitted to us and we cannot see them.'],
               ['We do not sell anything about you.',
@@ -66,14 +66,24 @@ export default function Privacy() {
             request information, including IP address, for security and diagnostics, and discards it
             on their normal schedule. We do not mine those logs to build profiles.
           </p>
+          <p>
+            <strong className="text-ink">A count of page views, and how fast pages loaded.</strong>{' '}
+            Vercel Analytics and Speed Insights record that a page was viewed, roughly where in the
+            world the request came from, and the loading measurements your browser reports. They set
+            no cookie and assign no identifier that survives the visit, so they cannot tell that two
+            visits came from the same person, and nothing they collect is joined to the address you
+            searched. Both are served from this domain rather than from a third party, so running
+            them tells nobody new that you were here.
+          </p>
         </Section>
 
         <Section id="not" eyebrow="Just as specifically" title="What we do not collect">
           <p>
-            No names, no email addresses, no phone numbers, no payment details. No advertising or
-            analytics identifiers. No location beyond the address you chose to look up. No contact
-            list, no device fingerprint, no cross site tracking. We do not buy data about you from
-            anyone and we do not sell or share data about you with anyone.
+            No names, no email addresses, no phone numbers, no payment details. No advertising
+            identifiers and no analytics identifier that persists between visits. No location beyond
+            the address you chose to look up. No contact list, no device fingerprint, no cross site
+            tracking. We do not buy data about you from anyone and we do not sell or share data
+            about you with anyone.
           </p>
           <p>
             <strong className="text-ink">The map is the exception worth naming.</strong> Building

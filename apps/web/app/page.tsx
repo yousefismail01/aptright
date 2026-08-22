@@ -31,7 +31,14 @@ export default async function Home() {
       {/* Hero. The search is the product, so it is above everything else   */}
       {/* and there is nothing to scroll past to reach it.                  */}
       {/* ---------------------------------------------------------------- */}
-      <section className="relative overflow-hidden border-b border-rule">
+      {/* No overflow-hidden here. It was clipping the address suggestions, which
+          are absolutely positioned under the input and have to be allowed to
+          hang over the section below -- a dropdown that stops at a section
+          boundary is worse than no dropdown, because the options it cuts off
+          are the ones a reader is about to click. Both decorative layers are
+          inset-0, so they are confined by their own geometry and never needed
+          the clip. */}
+      <section className="relative border-b border-rule">
         <HeroBackdrop />
 
         {/* Faint lot-line grid: the city as a tax map. Drawn over the photo,
