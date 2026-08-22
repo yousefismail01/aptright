@@ -11,6 +11,13 @@ interface Props {
   selected: AddressSuggestion | null;
   size?: 'default' | 'hero';
   autoFocus?: boolean;
+  /**
+   * Text to start with, for the case where we already know what the reader is
+   * looking at. Shown but never searched on: seeding the box and firing a
+   * request for a term nobody typed would spend a call on the city's geocoder
+   * to tell someone what they are already reading.
+   */
+  initialQuery?: string;
 }
 
 /**
@@ -21,8 +28,10 @@ interface Props {
  * makes "we are reporting on the building you meant" a guarantee rather than a
  * hope. This is the product's single most important correctness property.
  */
-export function AddressAutocomplete({ onSelect, selected, size = 'default', autoFocus }: Props) {
-  const [query, setQuery] = useState('');
+export function AddressAutocomplete({
+  onSelect, selected, size = 'default', autoFocus, initialQuery = '',
+}: Props) {
+  const [query, setQuery] = useState(initialQuery);
   const [items, setItems] = useState<AddressSuggestion[]>([]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -31,9 +40,12 @@ export function AddressAutocomplete({ onSelect, selected, size = 'default', auto
   const listboxId = useId();
   // Guards against a slow early request overwriting a fast later one.
   const requestSeq = useRef(0);
+  // The seeded value is text we put there, not a search anybody asked for.
+  const unsearched = useRef(initialQuery);
 
   useEffect(() => {
     if (selected && query === (selected.label ?? '')) return;
+    if (unsearched.current && query === unsearched.current) return;
     if (query.trim().length < MIN_QUERY) {
       setItems([]); setOpen(false); setStatus('idle');
       return;
@@ -120,13 +132,19 @@ export function AddressAutocomplete({ onSelect, selected, size = 'default', auto
                         : 'border border-rule py-3 text-base placeholder:text-ink-mute'}`}
           value={query}
           onChange={(e) => {
+            unsearched.current = '';
             setQuery(e.target.value);
             // Typing after a selection invalidates it: we must never submit a
             // BBL that no longer corresponds to what is in the box.
             if (selected) onSelect(null);
           }}
           onKeyDown={onKeyDown}
-          onFocus={() => { if (items.length > 0) setOpen(true); }}
+          onFocus={(e) => {
+            // A prefilled box is there to be replaced, not appended to, so the
+            // first keystroke should overwrite the address already in it.
+            if (unsearched.current) e.currentTarget.select();
+            if (items.length > 0) setOpen(true);
+          }}
           onBlur={() => setTimeout(() => setOpen(false), 140)}
         />
         {status === 'loading' && (

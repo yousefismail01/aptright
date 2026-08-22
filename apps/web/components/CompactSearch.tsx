@@ -11,6 +11,11 @@ import { SearchBox } from './SearchBox';
  * not see. After a search the box has done its job; what people want next is
  * either to read the report or to look up somewhere else, and only the second
  * of those needs an input.
+ *
+ * OPENING IT KEEPS THE ADDRESS. Somebody checking the building next door, or
+ * fixing a typo in the apartment they meant, was handed an empty box and made
+ * to type the whole street again. The box opens holding what is on screen, and
+ * selects it, so the next keystroke replaces it and nothing has been lost.
  */
 export function CompactSearch({ label }: { label: string }) {
   const [open, setOpen] = useState(false);
@@ -18,7 +23,7 @@ export function CompactSearch({ label }: { label: string }) {
   if (open) {
     return (
       <div className="mb-6">
-        <SearchBox autoFocus />
+        <SearchBox autoFocus initialQuery={label.replace(/, USA$/, '')} />
         <button
           type="button"
           onClick={() => setOpen(false)}

@@ -14,9 +14,12 @@ import { AddressAutocomplete } from './AddressAutocomplete';
 export function SearchBox({
   size = 'default',
   autoFocus = false,
+  initialQuery = '',
 }: {
   size?: 'default' | 'hero';
   autoFocus?: boolean;
+  /** What to show in the box before anybody types. */
+  initialQuery?: string;
 }) {
   const router = useRouter();
   const [selected, setSelected] = useState<AddressSuggestion | null>(null);
@@ -43,6 +46,7 @@ export function SearchBox({
         selected={selected}
         size={size}
         autoFocus={autoFocus}
+        initialQuery={initialQuery}
         onSelect={(s) => {
           setSelected(s);
           // Selecting an address is the intent; do not make people press a
