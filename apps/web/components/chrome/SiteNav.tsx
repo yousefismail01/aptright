@@ -9,20 +9,20 @@ import { useShortlist } from '../../lib/shortlist';
 /**
  * NAVIGATION AS THE FILE DRAWER.
  *
- * On a wide screen the active section sits on the header's bottom rule like the
- * tab of the folder you have open, the same language as `.sheet-tab`. The tab is
- * drawn by letting each link fill a fixed-height header row, so its own bottom
- * edge lands on the border with no arithmetic.
+ * ONE DRAWER, EVERY WIDTH. The sections used to sit inline across the header on
+ * a wide screen and collapse into a panel on a narrow one, which meant two
+ * layouts to keep honest and two places for the active marker to be drawn
+ * differently. They are now always behind the same control, so the header
+ * carries exactly two things: who we are, and the one action worth taking.
  *
- * Below the small breakpoint those links used to simply vanish, leaving one
- * button and no way to reach Compare, How it works or the saved list at all.
- * Since more than half the people opening this are standing outside a building
- * on a phone, that was most of the navigation missing for most of the audience.
+ * That action is the search, and it is now sized like it: it is what people
+ * came to do, and it was competing at equal weight with three links to pages
+ * most readers never open.
  *
- * The mobile panel keeps the tab idea rotated: stacked rows with the marker on
- * the leading edge instead of the bottom. It is a disclosure under the header
- * rather than a full screen overlay, because the drawer is a part of this page,
- * not a different place.
+ * The panel is a disclosure under the header rather than a full screen overlay,
+ * because the drawer is part of this page and not a different place. It runs
+ * the full width on a phone and sits as a bounded card on the right on a wide
+ * screen, under the control that opened it.
  */
 
 const SECTIONS = [
@@ -66,31 +66,10 @@ export function SiteNav() {
 
   return (
     <>
-      <nav className="flex items-stretch gap-5 text-sm" aria-label="Sections">
-        {SECTIONS.map(({ href, label }) => {
-          const active = isActive(pathname, href);
-          return (
-            <Link
-              key={href}
-              href={href}
-              aria-current={active ? 'page' : undefined}
-              className={`hidden items-center gap-1.5 border-b-2 transition-colors sm:flex ${
-                active ? 'border-ink text-ink' : 'border-transparent text-ink-soft hover:text-ink'
-              }`}
-            >
-              {label}
-              {href === '/saved' && count !== null && <Tally n={count} />}
-            </Link>
-          );
-        })}
-
-        <div className="hidden self-center sm:flex">
-          <ThemeToggle />
-        </div>
-
+      <nav className="flex items-center gap-3" aria-label="Sections">
         <Link
           href="/report"
-          className="self-center whitespace-nowrap rounded-sm bg-ink px-3.5 py-1.5 font-medium
+          className="whitespace-nowrap rounded-sm bg-ink px-5 py-2.5 text-base font-medium
                      text-paper transition-colors hover:bg-ink-soft active:bg-ink"
         >
           Check an address
@@ -103,10 +82,10 @@ export function SiteNav() {
           aria-expanded={open}
           aria-controls="site-drawer"
           aria-label={open ? 'Close menu' : 'Open menu'}
-          className="-mr-1 flex items-center rounded-sm px-2 text-ink-soft transition-colors
-                     hover:text-ink sm:hidden"
+          className="-mr-1 flex items-center rounded-sm px-2 py-2 text-ink-soft
+                     transition-colors hover:text-ink"
         >
-          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden className="shrink-0">
+          <svg width="22" height="22" viewBox="0 0 20 20" aria-hidden className="shrink-0">
             {open ? (
               <g stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
                 <path d="M5 5l10 10M15 5L5 15" />
@@ -117,6 +96,8 @@ export function SiteNav() {
               </g>
             )}
           </svg>
+          {/* Something is in the saved list, and the drawer is the only way to
+              see it now, so the header has to say so without opening. */}
           {count !== null && !open && (
             <span className="ml-1.5 h-1.5 w-1.5 rounded-full bg-signal" aria-hidden />
           )}
@@ -127,9 +108,10 @@ export function SiteNav() {
         <div
           id="site-drawer"
           ref={panelRef}
-          className="absolute inset-x-0 top-full border-b border-rule bg-paper-raised sm:hidden"
+          className="absolute inset-x-0 top-full border-b border-rule bg-paper-raised
+                     sm:left-auto sm:right-0 sm:w-72 sm:rounded-sm sm:border"
         >
-          <ul className="page divide-y divide-rule-soft py-1">
+          <ul className="page divide-y divide-rule-soft py-1 sm:px-2">
             {SECTIONS.map(({ href, label }) => {
               const active = isActive(pathname, href);
               return (
