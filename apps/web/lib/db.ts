@@ -109,12 +109,20 @@ export async function queryLong<T extends QueryResultRow>(
   } finally {
     try {
       await client.query('SET statement_timeout = DEFAULT');
+      client.release();
     } catch {
       // If the reset fails the connection is already unhealthy; releasing it
       // with an error tells the pool to discard rather than reuse it.
+      //
+      // AND NOTHING ELSE. An earlier version returned [] from this handler,
+      // which is a `return` inside a `finally`: it discards whatever the try
+      // block was doing, including an exception on its way up. A query that
+      // failed on a broken connection -- where the reset then fails for the
+      // same reason -- came back to the caller as a successful empty result.
+      // The nightly refresh runs through here, so that reads as "rebuilt zero
+      // buildings, all good" and the failure never surfaces. Swallow the reset
+      // error, never the caller's.
       client.release(true);
-      return [];
     }
-    client.release();
   }
 }

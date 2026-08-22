@@ -84,6 +84,22 @@ const nextConfig = {
         headers: [{ key: 'Cache-Control', value: 'public, s-maxage=86400, max-age=0' }],
       },
       {
+        // The hero photograph is decorative, unchanging and 218KB. Next gives
+        // everything in public/ `max-age=0, must-revalidate`, which is right
+        // for a file that might change and wrong for this one: it costs every
+        // visitor a conditional request to be told nothing has changed.
+        //
+        // An hour rather than a year because the filename carries no content
+        // hash, so a long max-age would pin the old photo in browsers that
+        // already have it. An hour of staleness is the price of being able to
+        // swap the image and see it.
+        source: '/hero-skyline.jpg',
+        headers: [{
+          key: 'Cache-Control',
+          value: 'public, max-age=3600, stale-while-revalidate=86400',
+        }],
+      },
+      {
         // Report responses are keyed to whatever address the caller asked for
         // and must never sit in a shared cache.
         source: '/api/:path*',
@@ -93,7 +109,7 @@ const nextConfig = {
       // iMessage, X), and a same-origin CORP would block them. Listed one by
       // one rather than pattern matched, so nothing else inherits the opening.
       ...['/b/:bbl/opengraph-image', '/opengraph-image.png', '/twitter-image.png',
-        '/icon.svg', '/apple-icon.png'].map((source) => ({
+        '/icon.svg', '/icon.png', '/apple-icon.png', '/favicon.ico'].map((source) => ({
         source,
         headers: [{ key: 'Cross-Origin-Resource-Policy', value: 'cross-origin' }],
       })),
