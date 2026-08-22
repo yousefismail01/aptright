@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ThemeToggle } from './ThemeToggle';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useShortlist } from '../../lib/shortlist';
 
 /**
@@ -35,24 +35,61 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+/** How long the exit animation in globals.css runs. */
+const EXIT_MS = 130;
+
+function prefersReducedMotion() {
+  return typeof window !== 'undefined'
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 export function SiteNav() {
   const pathname = usePathname() ?? '/';
   const { list, ready } = useShortlist();
+
+  /**
+   * Two pieces of state, because a panel that fades out has to outlive the
+   * decision to close it. `open` is the intent, and drives aria-expanded and
+   * which animation plays; `mounted` is whether the element is in the tree at
+   * all, and trails it by the length of the exit.
+   *
+   * Under prefers-reduced-motion there is no exit to wait for, so the delay is
+   * skipped entirely rather than leaving a fully opaque panel sitting there for
+   * a tenth of a second doing nothing.
+   */
   const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const exitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
 
+  const close = useCallback(() => {
+    setOpen(false);
+    if (exitTimer.current) clearTimeout(exitTimer.current);
+    if (prefersReducedMotion()) { setMounted(false); return; }
+    exitTimer.current = setTimeout(() => setMounted(false), EXIT_MS);
+  }, []);
+
+  const openDrawer = useCallback(() => {
+    if (exitTimer.current) clearTimeout(exitTimer.current);
+    setMounted(true);
+    setOpen(true);
+  }, []);
+
+  // A timer that fires after the component has gone would set state on nothing.
+  useEffect(() => () => { if (exitTimer.current) clearTimeout(exitTimer.current); }, []);
+
   // Navigating is the end of the interaction; the panel should not survive it.
-  useEffect(() => { setOpen(false); }, [pathname]);
+  useEffect(() => { close(); }, [pathname, close]);
 
   useEffect(() => {
     if (!open) return;
     function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') { setOpen(false); toggleRef.current?.focus(); }
+      if (e.key === 'Escape') { close(); toggleRef.current?.focus(); }
     }
     function onPointer(e: PointerEvent) {
       const t = e.target as Node;
-      if (!panelRef.current?.contains(t) && !toggleRef.current?.contains(t)) setOpen(false);
+      if (!panelRef.current?.contains(t) && !toggleRef.current?.contains(t)) close();
     }
     document.addEventListener('keydown', onKey);
     document.addEventListener('pointerdown', onPointer);
@@ -60,7 +97,7 @@ export function SiteNav() {
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('pointerdown', onPointer);
     };
-  }, [open]);
+  }, [open, close]);
 
   const count = ready && list.length > 0 ? list.length : null;
 
@@ -78,7 +115,7 @@ export function SiteNav() {
         <button
           ref={toggleRef}
           type="button"
-          onClick={() => setOpen((o) => !o)}
+          onClick={() => (open ? close() : openDrawer())}
           aria-expanded={open}
           aria-controls="site-drawer"
           aria-label={open ? 'Close menu' : 'Open menu'}
@@ -104,12 +141,14 @@ export function SiteNav() {
         </button>
       </nav>
 
-      {open && (
+      {mounted && (
         <div
           id="site-drawer"
           ref={panelRef}
-          className="absolute inset-x-0 top-full border-b border-rule bg-paper-raised
-                     sm:left-auto sm:right-0 sm:w-72 sm:rounded-sm sm:border"
+          className={`absolute inset-x-0 top-full border-b border-rule bg-paper-raised
+                     sm:left-auto sm:right-0 sm:w-72 sm:rounded-sm sm:border ${
+            open ? 'drawer-in' : 'drawer-out'
+          }`}
         >
           <ul className="page divide-y divide-rule-soft py-1 sm:px-2">
             {SECTIONS.map(({ href, label }) => {

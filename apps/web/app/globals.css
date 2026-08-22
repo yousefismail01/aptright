@@ -286,8 +286,30 @@ body {
 }
 .stamp { animation: stamp 0.5s cubic-bezier(0.2, 0.8, 0.3, 1); }
 
+/* THE DRAWER IS THE ONE PLACE OPACITY ANIMATES.
+   Everywhere else entrance motion is transform only, so a stalled timeline
+   still leaves text readable. A drawer is different: it is not page content, it
+   appears only because somebody asked for it, and appearing instantly on top of
+   the page makes it read as a jump rather than a panel opening. The transform
+   is small on purpose -- the fade does the work and the six pixels only give it
+   a direction, out of the control that was pressed. */
+@keyframes drawer-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes drawer-out {
+  from { opacity: 1; transform: none; }
+  to   { opacity: 0; transform: translateY(-4px); }
+}
+.drawer-in  { animation: drawer-in  0.16s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.drawer-out { animation: drawer-out 0.13s ease-in forwards; }
+
 @media (prefers-reduced-motion: reduce) {
-  .rise, .stamp { animation: none; }
+  .rise, .stamp, .drawer-in, .drawer-out { animation: none; }
+  /* Without this the exit animation's `forwards` never runs and the panel would
+     sit fully opaque for the whole unmount delay. The component skips that
+     delay when reduce is set, and this is the belt to its braces. */
+  .drawer-out { opacity: 0; }
 }
 
 /* Focus that suits ink on paper. */
