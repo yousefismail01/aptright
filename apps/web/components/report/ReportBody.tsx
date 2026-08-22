@@ -12,7 +12,6 @@ import { Complaints } from './Complaints';
 import { TrendPanel } from './TrendPanel';
 import { LazyViolations } from './LazyViolations';
 import { DataQuality } from './DataQuality';
-import { Sources } from './Sources';
 import { ShareBar } from './ShareBar';
 import { SaveButton } from '../SaveButton';
 
@@ -139,7 +138,10 @@ export function ReportBody({ report }: { report: Report }) {
 
       <Panel
         title="Violation history"
-        summary={`${report.violations.totalOnFile.toLocaleString()} on file, newest first`}
+        empty={report.violations.totalOnFile === 0}
+        summary={report.violations.totalOnFile === 0
+          ? 'Nothing on file for this building'
+          : `${report.violations.totalOnFile.toLocaleString()} on file, newest first`}
       >
         <LazyViolations
           report={report}
@@ -152,18 +154,14 @@ export function ReportBody({ report }: { report: Report }) {
       <Panel
         weight="appendix"
         title="What we don’t know"
-        summary={`${report.dataQuality.length} note${report.dataQuality.length === 1 ? '' : 's'} on the limits of this data`}
+        empty={report.dataQuality.length === 0}
+        summary={report.dataQuality.length === 0
+          ? 'Nothing about this record needs qualifying'
+          : `${report.dataQuality.length} note${report.dataQuality.length === 1 ? '' : 's'} on the limits of this data`}
       >
         <DataQuality notices={report.dataQuality} />
       </Panel>
 
-      <Panel
-        weight="appendix"
-        title="Where this comes from"
-        summary={`${report.sources.length} city datasets, refreshed daily`}
-      >
-        <Sources sources={report.sources} />
-      </Panel>
 
         </div>
 

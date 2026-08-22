@@ -71,8 +71,19 @@ try {
         SET address = initcap(lower(p.address))
        FROM pluto_addr p
       WHERE p.bbl = m.bbl AND m.address IS NULL`);
+
+  // And onto the lot itself, which is the only place left to look for a
+  // building that has no building_metrics row at all -- the case that sent a
+  // reader a page headed "Brooklyn, block 2521 lot 29".
+  const l = await client.query(
+    `UPDATE aptscore.pluto p
+        SET address = initcap(lower(a.address))
+       FROM pluto_addr a
+      WHERE a.bbl = p.bbl
+        AND p.address IS DISTINCT FROM initcap(lower(a.address))`);
   await client.query('COMMIT');
-  console.log(`  filled ${r.rowCount.toLocaleString()} missing addresses`);
+  console.log(`  filled ${r.rowCount.toLocaleString()} missing building addresses`);
+  console.log(`  stamped ${l.rowCount.toLocaleString()} lot addresses`);
 } catch (e) {
   await client.query('ROLLBACK');
   throw e;

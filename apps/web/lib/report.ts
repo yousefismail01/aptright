@@ -115,6 +115,13 @@ interface ViolationRow {
  * any of the expensive work starts. A real lot with no HPD record still renders
  * and still says so, which is the whole point of the "not in HPD" notice.
  */
+/** pg hands back `numeric` as a string; null and unparseable both mean "no". */
+function num(v: string | null | undefined): number | null {
+  if (v === null || v === undefined) return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
 export async function bblExists(bbl: string): Promise<boolean> {
   if (!/^\d{10}$/.test(bbl)) return false;
   try {
@@ -313,11 +320,34 @@ export async function buildReport(req: ReportRequest): Promise<Report> {
       ).catch(() => null)
     : null;
 
+  /**
+   * The lot itself, for the buildings we hold no HPD record for.
+   *
+   * building_metrics exists only where HPD registration does, so a lot that
+   * appears in PLUTO and nowhere else arrives here with metrics === null and
+   * used to introduce itself as "Brooklyn, block 2521 lot 29". That is the
+   * city's real identifier for it and it is still no use to somebody who typed
+   * a street name.
+   *
+   * The same gap opens the other way: a few hundred buildings do have a
+   * building_metrics row and no address on it. So the trigger is a missing
+   * address, not a missing row.
+   *
+   * Fetched only on that path rather than added to the batch above: it is a
+   * primary key lookup, and paying for it on every report to serve the small
+   * minority of lots that need it is the wrong trade.
+   */
+  const lot = (metrics?.address && metrics.lat !== null && metrics.lon !== null)
+    ? null
+    : (await query<{ address: string | null; lat: string | null; lon: string | null }>(
+        `SELECT address, lat, lon FROM aptscore.pluto WHERE bbl = $1`, [bbl],
+      ).catch(() => []))[0] ?? null;
+
   // A shared link carries only the BBL, so anything the caller did not supply
-  // comes from our own record of the building.
-  const label = req.suggestion.label ?? metrics?.address ?? describeBbl(bbl);
-  const lat = req.suggestion.lat ?? metrics?.lat ?? null;
-  const lon = req.suggestion.lon ?? metrics?.lon ?? null;
+  // comes from our own record of the building, and then from the lot.
+  const label = req.suggestion.label ?? metrics?.address ?? lot?.address ?? describeBbl(bbl);
+  const lat = req.suggestion.lat ?? metrics?.lat ?? num(lot?.lat) ?? null;
+  const lon = req.suggestion.lon ?? metrics?.lon ?? num(lot?.lon) ?? null;
 
   const location =
     lat !== null && lon !== null

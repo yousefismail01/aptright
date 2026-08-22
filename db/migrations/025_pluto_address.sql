@@ -1,0 +1,14 @@
+-- A street address for a lot we hold no HPD record for.
+--
+-- building_metrics.address comes from HPD registrations, so it exists only for
+-- buildings required to register. A lot that appears in PLUTO and nowhere else
+-- has no row in building_metrics at all, which meant its report introduced
+-- itself as "Brooklyn, block 2521 lot 29" -- honest, since that is genuinely
+-- the city's identifier for it, and useless to a person who typed a street.
+--
+-- The address column already existed in the PLUTO source; we simply never
+-- imported it, because at the time every building we rendered had an HPD
+-- registration behind it. Scripts/load-pluto-addresses.mjs fills it.
+--
+-- Re-runnable: IF NOT EXISTS, so applying this twice is a no-op.
+ALTER TABLE aptscore.pluto ADD COLUMN IF NOT EXISTS address text;
