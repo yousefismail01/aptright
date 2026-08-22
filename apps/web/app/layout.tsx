@@ -1,8 +1,9 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { SITE_URL } from '../lib/site';
 import { SiteHeader } from '../components/chrome/SiteHeader';
 import { SiteFooter } from '../components/chrome/SiteFooter';
+import { THEME_SCRIPT } from '../lib/theme';
 import { Analytics } from '@vercel/analytics/next';
 
 export const metadata: Metadata = {
@@ -24,10 +25,37 @@ export const metadata: Metadata = {
   twitter: { card: 'summary_large_image', title: 'AptRight' },
 };
 
+/**
+ * The browser chrome around the page -- the address bar on Android, the status
+ * bar area on iOS -- takes its colour from here. Left alone it stays white and
+ * puts a bright band above a dark page, which is the one part of a dark theme
+ * people notice when it is wrong.
+ *
+ * Media-based, so it follows the system. An explicit choice from the toggle is
+ * applied on top of this at runtime, since a meta tag cannot see data-theme.
+ */
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#F6F5F1' },
+    { media: '(prefers-color-scheme: dark)', color: '#100F0E' },
+  ],
+};
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    // suppressHydrationWarning, and only here. The bootstrap script above sets
+    // data-theme on this element before React arrives, so the server's markup
+    // and the client's disagree by exactly one attribute, by design. React
+    // cannot know that and logs a mismatch on every dark-mode page load. The
+    // flag covers this element's own attributes and nothing nested inside it,
+    // so it silences the one difference we created and no other.
+    <html lang="en" suppressHydrationWarning>
       <head>
+        {/* Before anything paints. A reader who chose dark must not be shown a
+            frame of white first, and React cannot help here: everything it
+            renders happens after the document has already been painted once.
+            See lib/theme.ts. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link

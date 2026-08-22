@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { ThemeToggle } from './ThemeToggle';
 import { useEffect, useRef, useState } from 'react';
 import { useShortlist } from '../../lib/shortlist';
 
@@ -83,6 +84,10 @@ export function SiteNav() {
           );
         })}
 
+        <div className="hidden self-center sm:flex">
+          <ThemeToggle />
+        </div>
+
         <Link
           href="/report"
           className="self-center whitespace-nowrap rounded-sm bg-ink px-3.5 py-1.5 font-medium
@@ -145,6 +150,10 @@ export function SiteNav() {
                 </li>
               );
             })}
+            <li className="flex items-center justify-between gap-3 py-3 pl-3 pr-1 text-sm">
+              <span className="text-ink-soft">Theme</span>
+              <ThemeToggle />
+            </li>
           </ul>
         </div>
       )}

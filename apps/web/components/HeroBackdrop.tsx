@@ -18,6 +18,13 @@
  *
  * The mask percentages below are relative to this box, not to the section.
  *
+ * ITS WEIGHT AND ITS TREATMENT ARE TOKENS, not values written here. On paper it
+ * is warmed toward the stock and held at a fifth. At night it has to be
+ * darkened before it is faded, because the sky is the brightest part of the
+ * frame and survives every reduction that kills the buildings -- fading alone
+ * leaves a glow where a skyline should be. Both answers sit beside the palette
+ * in globals.css, under `.hero-photo`.
+ *
  * WHY IT IS STILL FAINT. The hero's job is one headline and one input. Held at
  * roughly a fifth of its weight and warmed toward the paper stock, the photo
  * reads as atmosphere -- enough to say New York before anyone reads a word,
@@ -29,15 +36,10 @@ export function HeroBackdrop() {
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute inset-y-0 right-0 w-full select-none
+      className="hero-photo pointer-events-none absolute inset-y-0 right-0 w-full select-none
                  bg-[url('/hero-skyline.jpg')] bg-cover bg-bottom bg-no-repeat
-                 opacity-[0.10] md:w-[66%] md:opacity-[0.22]"
+                 md:w-[66%]"
       style={{
-        // Warm it toward the paper stock and take the edge off the contrast, so
-        // the photo reads as a watermark on the page rather than a picture
-        // behind it. Lighter-handed than it was: the point of the layer is to
-        // be seen, and desaturating it to near-grey wasted the photograph.
-        filter: 'saturate(0.5) contrast(0.92) sepia(0.12)',
         // Two masks, multiplied. The horizontal one feathers the left edge of
         // the box so the city arrives out of the paper rather than starting at
         // a seam, and keeps it off the longest line of the paragraph. The

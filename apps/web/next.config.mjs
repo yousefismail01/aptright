@@ -7,9 +7,13 @@
  * which forces every page out of the static cache. What the policy still buys
  * is the part that matters most here: no script may be *loaded* from anywhere
  * but this origin, nothing can be framed, no <base> can be injected to rewrite
- * relative URLs, and no form can post off-site. There is no HTML sink in this
- * app (no dangerouslySetInnerHTML anywhere, every value goes through a React
- * text node), so inline injection has no route in to begin with.
+ * relative URLs, and no form can post off-site.
+ *
+ * Three places use dangerouslySetInnerHTML and none of them is a sink: the two
+ * JSON-LD blocks escape < before it reaches the tag, and the theme bootstrap in
+ * lib/theme.ts is a constant with nothing interpolated into it. Every other
+ * value on every page goes through a React text node, so inline injection has
+ * no route in to begin with.
  *
  * Dev needs 'unsafe-eval' for React Fast Refresh; production does not get it.
  */
