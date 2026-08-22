@@ -40,9 +40,12 @@ export function LocationMap({
         src={src}
         title={`Map showing ${label}`}
         loading="lazy"
-        // The map needs no access to anything about the visitor beyond the
-        // coordinates in the URL.
-        allow=""
+        // Fullscreen and nothing else. Bare `fullscreen` in this attribute means
+        // `fullscreen 'src'`, so it is granted to the frame's own origin rather
+        // than to anything the frame might later navigate to. The embed needs
+        // no access to anything about the visitor beyond the coordinates that
+        // are already in the URL, and this grants none.
+        allow="fullscreen"
         referrerPolicy="no-referrer-when-downgrade"
         className="block h-64 w-full border-0 lg:h-full lg:min-h-[22rem]"
       />

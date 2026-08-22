@@ -49,11 +49,18 @@ const baseHeaders = [
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   // Two years, subdomains included, and eligible for the preload list.
   { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
-  // This app asks for no device permissions at all, so deny the lot.
+  // This app asks for no device permissions at all, so deny the lot -- with one
+  // exception. The Maps embed ships a fullscreen control, and a blanket
+  // `fullscreen=()` denies it to every frame including that one, so the button
+  // rendered and did nothing while Google's script logged the refusal to the
+  // console on every report page. Named origin rather than a wildcard: this
+  // grants fullscreen to the map frame and to nothing else, and the browser
+  // still requires a user gesture and still shows its own exit notice.
   {
     key: 'Permissions-Policy',
     value: 'accelerometer=(), autoplay=(), camera=(), display-capture=(), encrypted-media=(), '
-      + 'fullscreen=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), '
+      + 'fullscreen=(self "https://www.google.com"), '
+      + 'geolocation=(), gyroscope=(), magnetometer=(), microphone=(), '
       + 'midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), '
       + 'screen-wake-lock=(), usb=(), xr-spatial-tracking=()',
   },
