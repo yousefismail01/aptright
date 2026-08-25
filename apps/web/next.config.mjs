@@ -9,9 +9,8 @@
  * but this origin, nothing can be framed, no <base> can be injected to rewrite
  * relative URLs, and no form can post off-site.
  *
- * Three places use dangerouslySetInnerHTML and none of them is a sink: the two
- * JSON-LD blocks escape < before it reaches the tag, and the theme bootstrap in
- * lib/theme.ts is a constant with nothing interpolated into it. Every other
+ * Two places use dangerouslySetInnerHTML and neither is a sink: both are
+ * JSON-LD blocks, and both escape < before it reaches the tag. Every other
  * value on every page goes through a React text node, so inline injection has
  * no route in to begin with.
  *

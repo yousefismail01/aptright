@@ -18,12 +18,10 @@
  *
  * The mask percentages below are relative to this box, not to the section.
  *
- * ITS WEIGHT AND ITS TREATMENT ARE TOKENS, not values written here. On paper it
- * is warmed toward the stock and held at a fifth. At night it has to be
- * darkened before it is faded, because the sky is the brightest part of the
- * frame and survives every reduction that kills the buildings -- fading alone
- * leaves a glow where a skyline should be. Both answers sit beside the palette
- * in globals.css, under `.hero-photo`.
+ * ITS WEIGHT AND ITS TREATMENT ARE TOKENS, not values written here: it is
+ * warmed toward the paper stock and held at a fifth, and both the opacity and
+ * the filter sit beside the palette in globals.css under `.hero-photo`, rather
+ * than being split between a class list and an inline style.
  *
  * WHY IT IS STILL FAINT. The hero's job is one headline and one input. Held at
  * roughly a fifth of its weight and warmed toward the paper stock, the photo

@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ThemeToggle } from './ThemeToggle';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useShortlist } from '../../lib/shortlist';
 
@@ -171,10 +170,6 @@ export function SiteNav() {
                 </li>
               );
             })}
-            <li className="flex items-center justify-between gap-3 py-3 pl-3 pr-1 text-sm">
-              <span className="text-ink-soft">Theme</span>
-              <ThemeToggle />
-            </li>
           </ul>
         </div>
       )}
