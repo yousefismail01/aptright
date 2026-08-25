@@ -1,5 +1,6 @@
 import type { Report } from '@aptscore/contracts';
 import { SITE_URL } from '../../../lib/site';
+import { DATASET_META, NYC_TERMS, landingUrl } from '../../../lib/dataset-meta';
 
 /**
  * Structured data for the building.
@@ -50,12 +51,36 @@ export function BuildingSchema({ report }: { report: Report }) {
       name: 'BBL (Borough Block Lot)',
       value: address.bbl,
     },
-    isBasedOn: report.sources.map((s) => ({
-      '@type': 'Dataset',
-      name: s.dataset,
-      url: s.sourceUrl,
-      ...(s.dataAsOf ? { temporalCoverage: s.dataAsOf } : {}),
-    })),
+    // Every dataset we derived this from, described the way its publisher
+    // describes it. A Dataset node with only a name and a URL is an incomplete
+    // claim about somebody else's data, and Google reads it as one: missing
+    // `description` is a hard error against the page. See lib/dataset-meta.ts
+    // for where the text comes from and why the licence is the portal's terms.
+    //
+    // A dataset we have no metadata for is dropped rather than emitted bare.
+    // Citing it badly is worse than not citing it here; it is still named on
+    // the page itself.
+    isBasedOn: report.sources.flatMap((s) => {
+      const meta = DATASET_META[s.dataset];
+      if (!meta) return [];
+      return [{
+        '@type': 'Dataset',
+        name: meta.name,
+        description: meta.description,
+        url: landingUrl(meta),
+        creator: { '@type': 'GovernmentOrganization', name: meta.creator },
+        license: NYC_TERMS,
+        isAccessibleForFree: true,
+        // The export endpoint, which is what we actually fetch. It is a
+        // distribution of the dataset, not the dataset's own address.
+        distribution: {
+          '@type': 'DataDownload',
+          encodingFormat: 'text/csv',
+          contentUrl: s.sourceUrl,
+        },
+        ...(s.dataAsOf ? { temporalCoverage: s.dataAsOf } : {}),
+      }];
+    }),
   };
 
   return (

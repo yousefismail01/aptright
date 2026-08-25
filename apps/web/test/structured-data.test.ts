@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DATASET_META, NYC_TERMS, landingUrl } from '../lib/dataset-meta';
 
 /**
  * The JSON-LD block is the only place in this codebase that writes raw HTML.
@@ -37,5 +38,49 @@ describe('structured data cannot break out of its script element', () => {
     const html = serialize({ a: '<<<', b: '<x><y>' });
     expect(html.match(/\\u003c/g)).toHaveLength(5);
     expect(html).not.toMatch(/(?<!\\u003)</);
+  });
+});
+
+/**
+ * Google validates the Dataset nodes in `isBasedOn` as if we published those
+ * datasets: a missing `description` is an error against the page, and missing
+ * `creator` or `license` are warnings. We shipped name-and-URL only and Search
+ * Console flagged all three.
+ *
+ * The metadata is hand-transcribed from each dataset's own endpoint, so a
+ * dataset added later with no entry is the likely regression -- it must be
+ * dropped from the markup rather than emitted incomplete.
+ */
+describe('cited datasets are described completely or not at all', () => {
+  it('has a name, a description and a creator for every dataset we load', () => {
+    for (const [slug, meta] of Object.entries(DATASET_META)) {
+      expect(meta.name, slug).toBeTruthy();
+      expect(meta.creator, slug).toMatch(/Department of/);
+      // Google wants prose, not a label. Fifty is not a rule, it is a floor
+      // below which nothing describes a public dataset.
+      expect(meta.description.length, slug).toBeGreaterThan(50);
+      expect(meta.id, slug).toMatch(/^[a-z0-9]{4}-[a-z0-9]{4}$/);
+    }
+  });
+
+  it('points url at the landing page and the CSV at the distribution', () => {
+    const meta = DATASET_META.hpd_violations!;
+    expect(landingUrl(meta)).toBe('https://data.cityofnewyork.us/d/wvxf-dwi5');
+    // The export endpoint must never be the dataset's own address.
+    expect(landingUrl(meta)).not.toContain('rows.csv');
+  });
+
+  it('covers every dataset the sync actually writes', () => {
+    // These are the four rows in aptscore.dataset_versions. A fifth appearing
+    // without an entry here silently loses its citation.
+    for (const slug of ['hpd_violations', 'hpd_registrations', 'hpd_contacts', 'pluto_latest']) {
+      expect(DATASET_META[slug], slug).toBeDefined();
+    }
+  });
+
+  it('links a licence the city actually publishes under', () => {
+    // Not an SPDX identifier: these datasets declare no licence of their own,
+    // and inventing one would be a claim about someone else's terms.
+    expect(NYC_TERMS).toBe('https://www.nyc.gov/home/terms-of-use.page');
   });
 });
