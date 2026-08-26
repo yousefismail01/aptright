@@ -67,12 +67,13 @@ export default function Privacy() {
             on their normal schedule. We do not mine those logs to build profiles.
           </p>
           <p>
-            <strong className="text-ink">A count of page views.</strong>{' '}
-            Vercel Analytics records that a page was viewed and roughly where in the world the
-            request came from. It sets no cookie and assigns no identifier that survives the visit,
-            so it cannot tell that two visits came from the same person, and nothing it collects is
-            joined to the address you searched. It is served from this domain rather than from a
-            third party, so running it tells nobody new that you were here.
+            <strong className="text-ink">A count of page views, and how fast pages loaded.</strong>{' '}
+            Vercel Analytics and Speed Insights record that a page was viewed, roughly where in the
+            world the request came from, and the loading measurements your browser reports. They set
+            no cookie and assign no identifier that survives the visit, so they cannot tell that two
+            visits came from the same person, and nothing they collect is joined to the address you
+            searched. Both are served from this domain rather than from a third party, so running
+            them tells nobody new that you were here.
           </p>
         </Section>
 
