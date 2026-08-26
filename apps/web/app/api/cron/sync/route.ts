@@ -1,7 +1,7 @@
-import { timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { StorageCeilingError, syncViolations } from '../../../../lib/sync';
+import { requireCronSecret } from '../../../../lib/cron-auth';
 
 /**
  * How many pages one run will purge.
@@ -14,25 +14,6 @@ import { StorageCeilingError, syncViolations } from '../../../../lib/sync';
  */
 const MAX_PURGES = 5_000;
 
-/**
- * Constant time, so the endpoint cannot be used as an oracle. A plain !==
- * returns as soon as two bytes differ, which leaks the length of the matching
- * prefix to anyone willing to measure; this endpoint rewrites the database, so
- * it is worth closing even though the window is narrow over a network.
- */
-function secretMatches(header: string | null, secret: string): boolean {
-  if (!header) return false;
-  const a = Buffer.from(header);
-  const b = Buffer.from(`Bearer ${secret}`);
-  // timingSafeEqual throws on a length mismatch, which would leak length on its
-  // own. Compare against a same-length buffer and fold the real result in.
-  if (a.length !== b.length) {
-    timingSafeEqual(a, a);
-    return false;
-  }
-  return timingSafeEqual(a, b);
-}
-
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 /**
@@ -43,23 +24,8 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
 export async function GET(req: Request) {
-  // Vercel Cron sends this header; a public endpoint that rewrites the
-  // database must not be callable by anyone who guesses the path.
-  //
-  // FAIL CLOSED. An earlier version skipped the check when CRON_SECRET was
-  // unset, which is exactly backwards: a misconfigured deploy -- and an empty
-  // variable is easy to create by accident -- would silently expose a
-  // database-writing endpoint to the internet. Refusing to run is the safe
-  // failure; a cron that does not fire is visible in sync_state, whereas an
-  // open write endpoint is not visible at all.
-  const secret = process.env.CRON_SECRET;
-  if (!secret) {
-    console.error('[cron/sync] CRON_SECRET is not set; refusing to run');
-    return new NextResponse('Not configured', { status: 503 });
-  }
-  if (!secretMatches(req.headers.get('authorization'), secret)) {
-    return new NextResponse('Unauthorized', { status: 401 });
-  }
+  const denied = requireCronSecret(req, 'cron/sync');
+  if (denied) return denied;
 
   try {
     const result = await syncViolations();

@@ -24,6 +24,7 @@ export function Verdict({ report }: { report: Report }) {
   const score = report.score?.subScores.buildingCondition.value ?? null;
   const m = report.metrics;
   const violationsAsOf = report.sources.find((x) => x.dataset === 'hpd_violations')?.dataAsOf;
+  const neighbourhood = neighbourhoodStanding(report);
 
   return (
     <section
@@ -48,7 +49,20 @@ export function Verdict({ report }: { report: Report }) {
           )}
         </div>
 
-        <p className="mt-4 max-w-measure text-[1.05rem] leading-relaxed text-ink-soft">
+        {/* THE COMPARISON, ABOVE THE PROSE.
+            "43 out of 100" is an absolute figure against a curve fitted to the
+            whole city, and a renter has no way to hold it. "Heavier than 96% of
+            buildings in Hamilton Heights-Sugar Hill" is the same fact expressed
+            against the only comparison they are actually making, which is this
+            building versus the others they could walk to this afternoon. It sat
+            in a collapsed panel while the number nobody can calibrate had the
+            headline. Shown only where the neighbourhood sample is large enough
+            to mean anything -- that gate is upstream, in refresh_percentiles. */}
+        {neighbourhood && (
+          <p className={`font-record mt-3.5 text-sm ${tone.text}`}>{neighbourhood}</p>
+        )}
+
+        <p className="mt-3 max-w-measure text-[1.05rem] leading-relaxed text-ink-soft">
           {v.detail}
         </p>
 
@@ -97,4 +111,21 @@ export function Verdict({ report }: { report: Report }) {
 
     </section>
   );
+}
+
+/**
+ * Where this building sits among the ones a renter could actually choose
+ * instead. Null when we have no percentile or no neighbourhood name -- a
+ * standing with nothing to stand against is not worth a line.
+ *
+ * Wording matches the Building condition panel exactly. The same fact phrased
+ * two ways on one page reads as two facts.
+ */
+function neighbourhoodStanding(report: Report): string | null {
+  const pct = report.score?.subScores.buildingCondition.percentile;
+  const nta = report.metrics?.nta;
+  if (pct === null || pct === undefined || !nta) return null;
+  if (pct === 0) return `Lightest record of any building in ${nta}`;
+  if (pct === 100) return `Heaviest record of any building in ${nta}`;
+  return `Heavier than ${pct}% of buildings in ${nta}`;
 }

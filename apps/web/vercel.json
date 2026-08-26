@@ -4,6 +4,14 @@
     {
       "path": "/api/cron/sync",
       "schedule": "0 9 * * *"
+    },
+    {
+      "path": "/api/cron/ownership",
+      "schedule": "0 7 * * 0"
+    },
+    {
+      "path": "/api/cron/health",
+      "schedule": "0 13 * * *"
     }
   ]
 }
