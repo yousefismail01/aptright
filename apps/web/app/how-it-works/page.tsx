@@ -8,6 +8,11 @@ export const metadata: Metadata = {
   description:
     'How the building condition score is calculated, which city datasets it uses, '
     + 'and what AptRight deliberately does not claim.',
+  // The only indexable page that was missing one. Google is currently showing
+  // two hostnames for this site -- apex for some results, www for others -- and
+  // a page with no canonical is a page that gives it nothing to consolidate on
+  // beyond whichever host it happened to crawl first.
+  alternates: { canonical: '/how-it-works' },
 };
 
 export default function HowItWorks() {

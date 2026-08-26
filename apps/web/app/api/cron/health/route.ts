@@ -22,15 +22,30 @@ export const dynamic = 'force-dynamic';
  *
  * THE THRESHOLDS ARE THE PUBLISHING CADENCE PLUS SLACK, not round numbers.
  * HPD restamps violations daily, so two days late is a real fault. Registrations
- * refresh weekly here, so ten days covers a missed run without crying about it.
- * PLUTO ships a few times a year and is loaded by hand; a year is the point at
- * which it has genuinely been forgotten.
+ * and evictions refresh weekly here, so ten days covers a missed run without
+ * crying about it. PLUTO ships a few times a year and is loaded by hand; a year
+ * is the point at which it has genuinely been forgotten.
+ *
+ * A DATASET MISSING FROM THIS TABLE gets the one-year default, which is another
+ * way of saying it is barely watched. Three tables sat outside dataset_versions
+ * entirely until migration 026 -- complaints, evictions and rent stabilisation,
+ * all three behind live report copy -- and a dataset the check cannot see is one
+ * whose staleness can only ever be noticed, never detected.
  */
 const STALE_AFTER_HOURS: Record<string, number> = {
   hpd_violations: 48,
   hpd_registrations: 240,
   hpd_contacts: 240,
+  evictions: 240,
+  // Complaints are the slowest to refresh and the only figure on a report with
+  // a stated window -- "97 complaints in 3 years". A month is generous for a
+  // job that still runs by hand, and short enough that the window it claims is
+  // never badly wrong.
+  hpd_complaints: 744,
   pluto_latest: 8_760,
+  // Registered once a year against a tax statement. Fifteen months, so a normal
+  // filing season passing without a load is a fault and a late one is not.
+  rent_stabilization: 10_950,
 };
 
 export async function GET(req: Request) {

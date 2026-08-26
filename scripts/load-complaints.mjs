@@ -181,9 +181,19 @@ for (const [k, n] of total) {
 }
 console.log(`  ${merged.size.toLocaleString()} building/category rows`);
 
+/**
+ * The day the three year window ends.
+ *
+ * building_complaints is a rollup with no dates in it, so "97 complaints in 3
+ * years" could not say which three years -- a figure four years old and one
+ * from this morning were indistinguishable in the database and on the page.
+ * Every row now carries the day it was counted to. See migration 026.
+ */
+const WINDOW_END = new Date().toISOString().slice(0, 10);
+
 const rows = [...merged].map(([k, v]) => {
   const [bbl, cat] = k.split('|');
-  return [bbl, cat, v.total, v.emergency, v.open];
+  return [bbl, cat, v.total, v.emergency, v.open, WINDOW_END];
 });
 
 const client = await pool.connect();
@@ -193,26 +203,27 @@ try {
   for (let i = 0; i < rows.length; i += 1000) {
     const chunk = rows.slice(i, i + 1000);
     const values = chunk.map((_, j) =>
-      `($${j * 5 + 1},$${j * 5 + 2},$${j * 5 + 3},$${j * 5 + 4},$${j * 5 + 5})`).join(',');
+      `($${j * 6 + 1},$${j * 6 + 2},$${j * 6 + 3},$${j * 6 + 4},$${j * 6 + 5},$${j * 6 + 6})`).join(',');
     await client.query(
       `INSERT INTO aptscore.building_complaints
-         (bbl, major_category, complaints_3yr, emergency_3yr, open_now)
+         (bbl, major_category, complaints_3yr, emergency_3yr, open_now, window_end)
        VALUES ${values}
        ON CONFLICT (bbl, major_category) DO UPDATE
          SET complaints_3yr = EXCLUDED.complaints_3yr,
              emergency_3yr  = EXCLUDED.emergency_3yr,
-             open_now       = EXCLUDED.open_now`,
+             open_now       = EXCLUDED.open_now,
+             window_end     = EXCLUDED.window_end`,
       chunk.flat(),
     );
   }
   await client.query(
     `INSERT INTO aptscore.dataset_versions (dataset, source_url, row_count, loaded_at, data_as_of)
-     VALUES ('hpd_complaints', $1, $2, now(), current_date)
+     VALUES ('hpd_complaints', $1, $2, now(), $3::date)
      ON CONFLICT (dataset) DO UPDATE SET source_url = EXCLUDED.source_url,
        row_count = EXCLUDED.row_count, loaded_at = EXCLUDED.loaded_at,
        data_as_of = EXCLUDED.data_as_of`,
     ['https://data.cityofnewyork.us/Housing-Development/Housing-Maintenance-Code-Complaints-and-Problems/ygpa-z7cr',
-      rows.length],
+      rows.length, WINDOW_END],
   );
   await client.query('COMMIT');
 } catch (e) {

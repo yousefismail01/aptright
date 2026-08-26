@@ -10,6 +10,10 @@
       "schedule": "0 7 * * 0"
     },
     {
+      "path": "/api/cron/evictions",
+      "schedule": "0 8 * * 0"
+    },
+    {
       "path": "/api/cron/health",
       "schedule": "0 13 * * *"
     }
