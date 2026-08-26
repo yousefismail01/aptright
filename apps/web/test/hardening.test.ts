@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { AddressSuggestion } from '@aptscore/contracts';
 import { decodeEntry, encodeEntry } from '../lib/compare-params';
@@ -123,5 +124,32 @@ describe('every violation stays traceable without carrying its own URL', () => {
     ]) {
       expect(violationSourceUrl(v)).toMatch(/^https:\/\//);
     }
+  });
+});
+
+/**
+ * A preview deployment inherits the project's environment variables, which for
+ * this project means the production DATABASE_URL and the production
+ * CRON_SECRET. Every branch pushed for review therefore publishes a set of
+ * endpoints that can rewrite the live database, at a URL that changes with each
+ * commit and that nobody is watching.
+ *
+ * Vercel does not schedule crons on previews, so nothing fires them on its own.
+ * The exposure is that the URL exists and works.
+ */
+describe('cron endpoints belong to one deployment', () => {
+  const source = readFileSync(
+    new URL('../lib/cron-auth.ts', import.meta.url), 'utf8');
+
+  it('checks the environment before it checks the secret', () => {
+    const env = source.indexOf('VERCEL_ENV');
+    const secret = source.indexOf('process.env.CRON_SECRET');
+    expect(env).toBeGreaterThan(-1);
+    // Order matters: a preview holding a valid secret must still be refused.
+    expect(env).toBeLessThan(secret);
+  });
+
+  it('refuses any environment that is set and is not production', () => {
+    expect(source).toContain("env !== 'production'");
   });
 });

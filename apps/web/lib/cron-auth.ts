@@ -34,6 +34,31 @@ export function secretMatches(header: string | null, secret: string): boolean {
  * Returns a Response to send, or null when the caller is authorised.
  */
 export function requireCronSecret(req: Request, label: string): Response | null {
+  /*
+   * PRODUCTION ONLY, whatever the secret says.
+   *
+   * Every preview deployment gets its own URL and inherits the project's
+   * environment variables -- which today means the same DATABASE_URL and the
+   * same CRON_SECRET as production. So a branch pushed for review publishes a
+   * set of endpoints that will rewrite the live database, at an address that
+   * changes with every commit and that nobody is watching.
+   *
+   * Vercel does not schedule crons on preview deployments, so nothing fires
+   * these by itself. The exposure is a URL that exists and works, and the fix
+   * is for the handler to know which environment it is in rather than trusting
+   * that nobody will call it. Reads on a preview are fine and useful; writes
+   * belong to one deployment.
+   *
+   * VERCEL_ENV is set by the platform and is not user-settable in project
+   * settings. Locally it is undefined, which is why the check is for a value
+   * that is present and wrong rather than for one that is absent.
+   */
+  const env = process.env.VERCEL_ENV;
+  if (env && env !== 'production') {
+    console.warn(`[${label}] refusing to run on ${env}`);
+    return new Response('Not available in this environment', { status: 403 });
+  }
+
   const secret = process.env.CRON_SECRET;
   if (!secret) {
     console.error(`[${label}] CRON_SECRET is not set; refusing to run`);

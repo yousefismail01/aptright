@@ -43,10 +43,39 @@ function sslConfig(url: string | undefined) {
   return { rejectUnauthorized: true };
 }
 
+/**
+ * The connection string with libpq's TLS parameters removed.
+ *
+ * We decide TLS in sslConfig above -- deliberately, so a URL pasted without
+ * sslmode cannot connect in cleartext. That makes the parameters in the URL
+ * redundant, and as of pg 8.16 they are also noisy: node-postgres now prints
+ * "SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are
+ * treated as aliases for 'verify-full'" on every cold start that sees one.
+ *
+ * The warning is telling us it is being *stricter* than asked, which is what we
+ * want and already what we configure. Dropping the parameters keeps one place
+ * deciding how this connects, and stops a line that reads like a vulnerability
+ * from appearing in the logs of a product about housing records.
+ */
+function withoutLibpqTlsParams(raw: string | undefined): string | undefined {
+  if (!raw) return raw;
+  try {
+    const u = new URL(raw);
+    for (const k of ['sslmode', 'sslrootcert', 'sslcert', 'sslkey', 'channel_binding']) {
+      u.searchParams.delete(k);
+    }
+    return u.toString();
+  } catch {
+    // Not a URL we can parse. Hand it back untouched rather than mangling a
+    // connection string we do not understand.
+    return raw;
+  }
+}
+
 export const pool =
   globalForDb.aptscorePool ??
   new Pool({
-    connectionString: process.env.DATABASE_URL,
+    connectionString: withoutLibpqTlsParams(process.env.DATABASE_URL),
     ssl: sslConfig(process.env.DATABASE_URL),
     max: 6,
     idleTimeoutMillis: 10_000,
