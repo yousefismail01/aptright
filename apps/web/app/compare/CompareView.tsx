@@ -37,14 +37,13 @@ export function CompareView() {
       const results = await Promise.all(
         entries.map(async (e) => {
           try {
-            const res = await fetch('/api/report', {
-              method: 'POST',
-              headers: { 'content-type': 'application/json' },
-              body: JSON.stringify({
-                suggestion: { bbl: e.bbl, label: e.label, lat: e.lat, lon: e.lon },
-                ...(e.unit ? { unit: e.unit } : {}),
-              }),
-            });
+            // The BBL is the whole request now. The label, lat and lon this
+            // used to send came from whatever was in local storage when the
+            // building was saved; the server holds the city's own answer for
+            // all three, so sending a possibly stale copy of them was only ever
+            // a way to disagree with the building's own page.
+            const qs = e.unit ? `?unit=${encodeURIComponent(e.unit)}` : '';
+            const res = await fetch(`/api/report/${e.bbl}${qs}`);
             const data = (await res.json()) as ReportResponse;
             return [e.bbl, data.ok ? data.report : null] as const;
           } catch {

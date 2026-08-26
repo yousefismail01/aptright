@@ -59,10 +59,16 @@ describe('amplification guards', () => {
   });
 
   it('gates the report API the same way', async () => {
+    // The report endpoint moved from a POST at /api/report to a cacheable GET
+    // at /api/report/[bbl]. The guard has to move with it: without the
+    // existence check this is a five-query amplifier over a ten billion value
+    // space, and being cacheable does not help the first request for each of
+    // ten billion distinct paths.
     const src = await import('node:fs').then((fs) =>
-      fs.readFileSync(new URL('../app/api/report/route.ts', import.meta.url), 'utf8'));
-    expect(src).toContain('bblExists');
-    expect(src.indexOf('bblExists')).toBeLessThan(src.indexOf('await buildReport('));
+      fs.readFileSync(new URL('../app/api/report/[bbl]/route.ts', import.meta.url), 'utf8'));
+    // `await bblExists(` and not `bblExists`, which also matches the import.
+    expect(src).toContain('await bblExists(');
+    expect(src.indexOf('await bblExists(')).toBeLessThan(src.indexOf('await buildReport('));
   });
 
   it('refuses sitemap shards past the end before running the paged query', async () => {

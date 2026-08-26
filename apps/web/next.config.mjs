@@ -100,6 +100,13 @@ const nextConfig = {
         headers: [{ key: 'Cache-Control', value: 'public, s-maxage=86400, max-age=0' }],
       },
       {
+        // Same reasoning, same data. A whole report for one tax lot, keyed by
+        // that lot's public identifier and the apartment asked for. Listed
+        // before the blanket no-store below, because the first match wins.
+        source: '/api/report/:bbl*',
+        headers: [{ key: 'Cache-Control', value: 'public, s-maxage=86400, max-age=0' }],
+      },
+      {
         // The hero photograph is decorative, unchanging and 218KB. Next gives
         // everything in public/ `max-age=0, must-revalidate`, which is right
         // for a file that might change and wrong for this one: it costs every

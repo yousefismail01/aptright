@@ -35,11 +35,10 @@ export function BuildingView({ bbl, initialReport }: {
     setState('loading');
     (async () => {
       try {
-        const res = await fetch('/api/report', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ suggestion: { bbl }, ...(unit ? { unit } : {}) }),
-        });
+        // GET, so the edge can cache it. A POST could not be, which meant
+        // every apartment filter re-ran the whole report query batch.
+        const qs = unit ? `?unit=${encodeURIComponent(unit)}` : '';
+        const res = await fetch(`/api/report/${bbl}${qs}`);
         const data = (await res.json()) as ReportResponse;
         if (cancelled) return;
         if (!data.ok) { setState('error'); setError(data.error.message); return; }
