@@ -85,9 +85,9 @@
   /* How much of the hero photograph survives, and how it is treated. Kept as
      tokens so the two breakpoints and the filter sit together rather than
      being split between a class list and an inline style. */
-  --hero-photo: 0.10;
-  --hero-photo-wide: 0.22;
-  --hero-photo-filter: saturate(0.5) contrast(0.92) sepia(0.12);
+  --hero-photo: 0.13;
+  --hero-photo-wide: 0.30;
+  --hero-photo-filter: saturate(0.62) contrast(1) sepia(0.08);
 }
 
 html {
