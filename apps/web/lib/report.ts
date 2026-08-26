@@ -339,9 +339,37 @@ export async function buildReport(req: ReportRequest): Promise<Report> {
    */
   const lot = (metrics?.address && metrics.lat !== null && metrics.lon !== null)
     ? null
-    : (await query<{ address: string | null; lat: string | null; lon: string | null }>(
-        `SELECT address, lat, lon FROM aptscore.pluto WHERE bbl = $1`, [bbl],
+    : (await query<{
+        address: string | null; lat: string | null; lon: string | null;
+        unitsres: number | null; bldgclass: string | null;
+      }>(
+        `SELECT address, lat, lon, unitsres, bldgclass FROM aptscore.pluto WHERE bbl = $1`,
+        [bbl],
       ).catch(() => []))[0] ?? null;
+
+  /*
+   * A LOT THAT IS NOT HOUSING.
+   *
+   * Someone searched 40 Yukon Avenue, Staten Island and got "we have no record
+   * for this building -- common for small buildings". Every part of that was
+   * wrong. We hold the lot: PLUTO has it as building class T9 with zero
+   * residential units. It is not a small building the city has overlooked, it
+   * is not housing at all, and saying otherwise is a confident wrong answer on
+   * a page whose entire value is being right about the record.
+   *
+   * Distinguishing this costs one column and turns a dead end into an answer.
+   */
+  if (lot && lot.unitsres === 0) {
+    notices.push({
+      code: 'LOT_NOT_RESIDENTIAL',
+      severity: 'warning',
+      message:
+        'The city records this tax lot as having no residential units'
+        + (lot.bldgclass ? ` (building class ${lot.bldgclass})` : '')
+        + '. There is no housing record to report on, which is different from a '
+        + 'building whose record happens to be clean.',
+    });
+  }
 
   // A shared link carries only the BBL, so anything the caller did not supply
   // comes from our own record of the building, and then from the lot.
@@ -460,7 +488,18 @@ export async function buildReport(req: ReportRequest): Promise<Report> {
   }
 
   const report: Report = {
-    address: { label, bbl, bin: req.suggestion.bin ?? null, lat, lon },
+    address: {
+      label,
+      bbl,
+      bin: req.suggestion.bin ?? null,
+      lat,
+      lon,
+      // Only when the lot supplied it: a searched label or an HPD address is
+      // the building's own, and needs no qualifying.
+      ...(!req.suggestion.label && !metrics?.address && lot?.address
+        ? { fromLot: true }
+        : {}),
+    },
     unit,
     metrics,
     score,

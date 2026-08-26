@@ -54,7 +54,11 @@ export const DataQualityCode = z.enum([
   'UNIT_COUNT_UNKNOWN',         // cannot normalize per unit => cannot score
   'MULTIPLE_BUILDINGS_ON_LOT',  // BBL-level counts may describe a different structure
   'CURE_RATE_SAMPLE_TOO_SMALL', // denominator below SCORING_CONFIG.cureRateMinN
-  'COMPLAINTS_NOT_LOADED',      // P0 does not load hpd_complaints; absence != zero
+  'COMPLAINTS_NOT_LOADED',
+  // PLUTO holds the lot and records zero residential units on it. Distinct from
+  // BUILDING_NOT_IN_PLUTO, which means we could not find the lot at all: this
+  // one means we found it and it is not housing.
+  'LOT_NOT_RESIDENTIAL',      // P0 does not load hpd_complaints; absence != zero
   'UNIT_NOT_MATCHED',           // a unit was supplied but matched no violation record
   'STALE_DATA',                 // underlying dataset older than the freshness budget
   'PARTIAL_COVERAGE',           // this deployment carries a subset of the city
@@ -392,7 +396,24 @@ export interface LocationContext {
 }
 
 export interface Report {
-  address: { label: string; bbl: string; bin: string | null; lat: number | null; lon: number | null };
+  address: {
+    label: string;
+    bbl: string;
+    bin: string | null;
+    lat: number | null;
+    lon: number | null;
+    /**
+     * True when the label is the tax lot's address from PLUTO rather than the
+     * building's own from HPD registration, or the address the reader searched.
+     *
+     * One tax lot can carry several street addresses, so a reader who typed 40
+     * Yukon Avenue and is shown 1 Scheffelin Avenue has not been sent to the
+     * wrong place -- but nothing on the page said so, and it read exactly like
+     * a lookup that had gone wrong. The page has to be able to name what it is
+     * showing.
+     */
+    fromLot?: boolean;
+  };
   unit: string | null;
   /** null when the BBL has no row in building_metrics at all. */
   metrics: BuildingMetrics | null;

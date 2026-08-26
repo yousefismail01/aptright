@@ -68,6 +68,11 @@ export function Verdict({ report }: { report: Report }) {
 
         <p className="mt-4 font-record text-xs text-ink-faint">
           {report.address.label.replace(/, USA$/, '')}
+          {/* Say whose address this is. A lot can carry several street
+              addresses, so a reader who searched one and is shown another has
+              not been sent to the wrong building -- but only if the page says
+              so. Without this it reads as a lookup that went wrong. */}
+          {report.address.fromLot ? ' · tax lot address' : ''}
           {report.unit ? ` · apt ${report.unit}` : ''}
           {m?.unitCountEffective ? ` · ${m.unitCountEffective} apartments` : ''}
           {m?.yearBuilt ? ` · built ${m.yearBuilt}` : ''}

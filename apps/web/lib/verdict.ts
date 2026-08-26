@@ -55,6 +55,31 @@ export function buildVerdict(report: Report): Verdict {
     const openHazUnscored = m ? m.openViolationsB + m.openViolationsC : 0;
 
     if (onFile === 0) {
+      /*
+       * NOT HOUSING IS A DIFFERENT ANSWER FROM NOT ON FILE.
+       *
+       * Someone searched a Staten Island address and was told "we have no
+       * record for this building -- common for small buildings". The lot was in
+       * PLUTO the whole time, recorded with zero residential units. We were
+       * guessing at a reason, and guessing wrong, on the one page where being
+       * confidently wrong costs the most.
+       *
+       * When the record says the lot is not residential, say that instead.
+       */
+      const notHousing = report.dataQuality.some((n) => n.code === 'LOT_NOT_RESIDENTIAL');
+      if (notHousing) {
+        return {
+          tone: 'unknown',
+          headline: 'This lot is not housing',
+          detail:
+            'The city records no residential units here, so there is no housing record to ' +
+            'report on. If you were expecting an apartment at this address, the building may ' +
+            'sit on a neighbouring tax lot — one lot can carry several street addresses.',
+          good: [],
+          bad: [],
+          ask: ['Ask the landlord for the building’s HPD registration number.'],
+        };
+      }
       return {
         tone: 'unknown',
         headline: 'We have no record for this building',
