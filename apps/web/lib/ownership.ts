@@ -33,11 +33,12 @@ const PAGE = 50_000;
 
 /**
  * Below this the file is not plausibly the whole city and we refuse to publish
- * it. HPD lists 203,887 active registrations as of 2026-08; the floor is set
- * well under that so a genuine seasonal dip does not block a refresh, and well
- * over anything a partial fetch would produce.
+ * it. HPD lists 154,250 unexpired registrations as of 2026-08 -- of 203,887
+ * rows in total, the rest having lapsed. The floor sits well under the live
+ * figure so a genuine seasonal dip does not block a refresh, and well over
+ * anything a truncated fetch would produce.
  */
-const MIN_REGISTRATIONS = 120_000;
+const MIN_REGISTRATIONS = 90_000;
 
 /** Same idea for the contact side: 132,287 head officers today. */
 const MIN_OFFICERS = 70_000;
@@ -95,9 +96,16 @@ export async function syncOwnership(budgetMs = 210_000): Promise<OwnershipResult
   // Only registrations that have not expired. A lapsed registration names
   // whoever was responsible then, not now, and presenting it as current is the
   // kind of claim about a named person this product does not make.
+  //
+  // The date is interpolated rather than asked for: this Socrata deployment has
+  // no getdate(), and the query fails with a 400 that the floor below would
+  // otherwise report as "not enough registrations". A floating timestamp with
+  // no zone, because that is how HPD stores these -- appending a Z compares a
+  // local date against a UTC instant and drops a day's worth at the boundary.
+  const today = new Date().toISOString().slice(0, 10);
   const regs = await fetchAll<Record<string, unknown>>(REGISTRATIONS, {
     $select: 'registrationid,boroid,block,lot,lastregistrationdate,registrationenddate',
-    $where: 'registrationenddate > getdate()',
+    $where: `registrationenddate > '${today}T00:00:00'`,
     $order: 'registrationid',
   }, deadline);
 
