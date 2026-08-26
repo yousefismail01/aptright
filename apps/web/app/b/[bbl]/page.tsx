@@ -104,7 +104,11 @@ export default async function BuildingPage(
     <>
       {report && <BuildingSchema report={report} />}
       <main className="page py-8 md:py-12">
-        <CompactSearch label={report?.address.label ?? 'Change address'} />
+        <CompactSearch
+          label={report?.address.label ?? 'Change address'}
+          bbl={bbl}
+          fromLot={report?.address.fromLot ?? false}
+        />
         <Suspense
           fallback={report ? <ReportBody report={report} /> : <ReportSkeleton />}
         >

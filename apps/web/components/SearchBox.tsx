@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { AddressSuggestion } from '@aptscore/contracts';
 import { AddressAutocomplete } from './AddressAutocomplete';
+import { rememberSearch } from '../lib/searched';
 
 /**
  * The search *is* the product, so it behaves the same wherever it appears and
@@ -30,6 +31,9 @@ export function SearchBox({
   function go(s: AddressSuggestion | null, withUnit = unit) {
     if (!s) return;
     setGoing(true);
+    // The URL carries only the BBL, so this is the last moment the address the
+    // reader typed still exists. See lib/searched.ts.
+    rememberSearch(s.bbl, s.label);
     // The BBL is the whole address. Everything else lives in our own records,
     // which keeps the link short enough to paste into a message and lets the
     // page generate its own preview card.
