@@ -68,7 +68,13 @@ export function BuildingSchema({ report }: { report: Report }) {
         name: meta.name,
         description: meta.description,
         url: landingUrl(meta),
-        creator: { '@type': 'GovernmentOrganization', name: meta.creator },
+        // Organization, not GovernmentOrganization. The latter is a valid
+        // schema.org subtype and is the more accurate word for a city agency,
+        // but Google's Dataset validator accepts only Person or Organization
+        // for this field and rejects the subtype outright: "Invalid object type
+        // for field creator". Precision that the consumer refuses to parse is
+        // not precision.
+        creator: { '@type': 'Organization', name: meta.creator },
         license: NYC_TERMS,
         isAccessibleForFree: true,
         // The export endpoint, which is what we actually fetch. It is a

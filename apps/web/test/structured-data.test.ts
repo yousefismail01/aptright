@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { DATASET_META, NYC_TERMS, landingUrl } from '../lib/dataset-meta';
 
 /**
@@ -82,5 +83,28 @@ describe('cited datasets are described completely or not at all', () => {
     // Not an SPDX identifier: these datasets declare no licence of their own,
     // and inventing one would be a claim about someone else's terms.
     expect(NYC_TERMS).toBe('https://www.nyc.gov/home/terms-of-use.page');
+  });
+});
+
+/**
+ * Google's Dataset validator accepts only Person or Organization for `creator`
+ * and rejects subtypes: GovernmentOrganization is correct schema.org, is the
+ * more accurate word for a city agency, and produced "Invalid object type for
+ * field creator" on every report page.
+ *
+ * A source assertion rather than a render, because the risk here is somebody
+ * reading the markup, noticing that Organization understates what HPD is, and
+ * making it more precise again.
+ */
+describe('dataset creator uses the type Google will accept', () => {
+  const source = readFileSync(
+    new URL('../app/b/[bbl]/BuildingSchema.tsx', import.meta.url), 'utf8');
+
+  it('declares creator as a plain Organization', () => {
+    expect(source).toContain("creator: { '@type': 'Organization'");
+  });
+
+  it('does not reach for a more specific subtype', () => {
+    expect(source).not.toContain("'@type': 'GovernmentOrganization'");
   });
 });
