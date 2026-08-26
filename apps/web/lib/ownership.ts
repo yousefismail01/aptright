@@ -32,11 +32,18 @@ const CONTACTS = `${SODA}/feu5-w2e2.json`;
 const PAGE = 50_000;
 
 /**
+ * How long after a registration expires we still treat it as naming the owner.
+ * See the note in syncOwnership for why a year, and what the numbers were at
+ * each end of that argument.
+ */
+const GRACE_DAYS = 365;
+
+/**
  * Below this the file is not plausibly the whole city and we refuse to publish
- * it. HPD lists 154,250 unexpired registrations as of 2026-08 -- of 203,887
- * rows in total, the rest having lapsed. The floor sits well under the live
- * figure so a genuine seasonal dip does not block a refresh, and well over
- * anything a truncated fetch would produce.
+ * it. HPD lists 165,984 registrations within the grace window as of 2026-08, of
+ * 203,887 rows in total. The floor sits well under the live figure so a genuine
+ * seasonal dip does not block a refresh, and well over anything a truncated
+ * fetch would produce.
  */
 const MIN_REGISTRATIONS = 90_000;
 
@@ -93,19 +100,35 @@ export interface OwnershipResult {
 export async function syncOwnership(budgetMs = 210_000): Promise<OwnershipResult> {
   const deadline = Date.now() + budgetMs;
 
-  // Only registrations that have not expired. A lapsed registration names
-  // whoever was responsible then, not now, and presenting it as current is the
-  // kind of claim about a named person this product does not make.
+  /*
+   * Current registrations, plus a year's grace.
+   *
+   * THE STRICT READING COST TOO MUCH. Filtering to unexpired only took the
+   * corpus from 110,735 named buildings to 92,254 -- eighteen thousand reports
+   * losing an owner overnight. HPD registrations run on an annual cycle and
+   * lapse routinely between renewals; a registration that expired in March
+   * names, in almost every case, the person still responsible in August.
+   *
+   * THE PERMISSIVE READING COSTS MORE. Take the most recent registration at any
+   * age and the tail is a decade long: 154,250 unexpired, 165,984 within a
+   * year, 195,614 if you accept 2015. Naming a person from a registration the
+   * city stopped treating as current eleven years ago is a claim about them
+   * that the record does not support.
+   *
+   * A year is where those two meet. It covers the renewal cycle and the
+   * paperwork lag around it, and stops well short of asserting that whoever
+   * filed in 2015 is the landlord now.
+   */
   //
   // The date is interpolated rather than asked for: this Socrata deployment has
   // no getdate(), and the query fails with a 400 that the floor below would
   // otherwise report as "not enough registrations". A floating timestamp with
   // no zone, because that is how HPD stores these -- appending a Z compares a
   // local date against a UTC instant and drops a day's worth at the boundary.
-  const today = new Date().toISOString().slice(0, 10);
+  const cutoff = new Date(Date.now() - GRACE_DAYS * 86_400_000).toISOString().slice(0, 10);
   const regs = await fetchAll<Record<string, unknown>>(REGISTRATIONS, {
     $select: 'registrationid,boroid,block,lot,lastregistrationdate,registrationenddate',
-    $where: `registrationenddate > '${today}T00:00:00'`,
+    $where: `registrationenddate > '${cutoff}T00:00:00'`,
     $order: 'registrationid',
   }, deadline);
 
