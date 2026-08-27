@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import type { Report, ReportResponse } from '@aptscore/contracts';
+import type { Report, ReportResponse } from '@aptright/contracts';
 import { ReportBody } from '../../../components/report/ReportBody';
 import { ReportSkeleton } from '../../../components/report/ReportSkeleton';
 import { Notice } from '../../../components/Notice';

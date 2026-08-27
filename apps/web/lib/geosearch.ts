@@ -1,4 +1,4 @@
-import type { AddressSuggestion } from '@aptscore/contracts';
+import type { AddressSuggestion } from '@aptright/contracts';
 import { cacheGet, cacheSet } from './cache';
 import { query } from './db';
 

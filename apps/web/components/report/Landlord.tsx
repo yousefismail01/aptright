@@ -1,4 +1,4 @@
-import type { LandlordPortfolio } from '@aptscore/contracts';
+import type { LandlordPortfolio } from '@aptright/contracts';
 import { Provenance } from './Provenance';
 import { describeBbl } from '../../lib/format';
 

@@ -1,4 +1,4 @@
-import type { DataQualityNotice } from '@aptscore/contracts';
+import type { DataQualityNotice } from '@aptright/contracts';
 
 /**
  * Data quality is a first-class part of the report, not a footnote. If we do

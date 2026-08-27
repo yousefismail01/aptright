@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import type { AddressSuggestion } from '@aptscore/contracts';
+import type { AddressSuggestion } from '@aptright/contracts';
 import { AddressAutocomplete } from './AddressAutocomplete';
 import { rememberSearch } from '../lib/searched';
 

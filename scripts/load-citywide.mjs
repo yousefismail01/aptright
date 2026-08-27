@@ -20,7 +20,7 @@
  * exported and counted before anything is destroyed, and the script refuses to
  * continue if an export looks wrong.
  *
- *   SOURCE_URL=postgres://localhost/aptscore \
+ *   SOURCE_URL=postgres://localhost/aptright \
  *   DATABASE_URL=postgres://...neon...      \
  *   node scripts/load-citywide.mjs
  *

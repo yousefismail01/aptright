@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
-import type { AddressSuggestion } from '@aptscore/contracts';
+import type { AddressSuggestion } from '@aptright/contracts';
 
 const DEBOUNCE_MS = 250;
 const MIN_QUERY = 3;

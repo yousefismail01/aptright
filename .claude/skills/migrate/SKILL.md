@@ -12,7 +12,7 @@ arrived.
 **Why this exists rather than `make db-migrate`:** that target hardcodes local.
 
 ```make
-PSQL := psql -v ON_ERROR_STOP=1 -d aptscore     # always local
+PSQL := psql -v ON_ERROR_STOP=1 -d aptright     # always local
 db-migrate:
 	@for f in db/migrations/*.sql; do $(PSQL) -q -f $$f; done
 ```
@@ -30,7 +30,7 @@ reported as shipped.
 ```bash
 vercel env pull /tmp/.env.prod --environment=production --yes
 PROD=$(sed -n 's/^DATABASE_URL=["'"'"']\{0,1\}\([^"'"'"']*\).*/\1/p' /tmp/.env.prod | head -1)
-LOCAL=postgres://yousef@127.0.0.1:5432/aptscore
+LOCAL=postgres://yousef@127.0.0.1:5432/aptright
 
 for u in "$LOCAL" "$PROD"; do node -e "console.log(new URL('$u').hostname)"; done
 ```

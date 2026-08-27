@@ -1,4 +1,4 @@
-import { SCORING_CONFIG } from '@aptscore/scoring';
+import { SCORING_CONFIG } from '@aptright/scoring';
 import { query } from './db';
 
 /**

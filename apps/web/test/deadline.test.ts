@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ViolationRecord } from '@aptscore/contracts';
+import type { ViolationRecord } from '@aptright/contracts';
 import { deadlineOf, formatOverrunShort, summarizeDeadlines } from '../components/report/Deadline';
 
 const NOW = Date.parse('2026-08-20T00:00:00Z');

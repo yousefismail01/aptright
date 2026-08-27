@@ -1,17 +1,17 @@
 {
-  "name": "@aptscore/web",
+  "name": "@aptright/web",
   "version": "0.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev -p 3000",
-    "build": "pnpm --filter @aptscore/scoring --filter @aptscore/contracts build && next build",
+    "build": "pnpm --filter @aptright/scoring --filter @aptright/contracts build && next build",
     "start": "next start -p 3000",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
-    "@aptscore/contracts": "workspace:*",
-    "@aptscore/scoring": "workspace:*",
+    "@aptright/contracts": "workspace:*",
+    "@aptright/scoring": "workspace:*",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.0.0",
     "next": "^15.5.23",

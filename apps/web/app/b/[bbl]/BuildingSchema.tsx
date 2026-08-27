@@ -1,4 +1,4 @@
-import type { Report } from '@aptscore/contracts';
+import type { Report } from '@aptright/contracts';
 import { SITE_URL } from '../../../lib/site';
 import { DATASET_META, NYC_TERMS, landingUrl } from '../../../lib/dataset-meta';
 

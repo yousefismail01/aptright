@@ -17,7 +17,7 @@ import { Pool, type QueryResultRow } from 'pg';
  * Cached on globalThis so hot reloads in dev and reused instances in production
  * do not open a new pool per invocation.
  */
-const globalForDb = globalThis as unknown as { aptscorePool?: Pool };
+const globalForDb = globalThis as unknown as { aptrightPool?: Pool };
 
 /**
  * TLS is required for anything that is not a loopback connection, regardless of
@@ -73,7 +73,7 @@ function withoutLibpqTlsParams(raw: string | undefined): string | undefined {
 }
 
 export const pool =
-  globalForDb.aptscorePool ??
+  globalForDb.aptrightPool ??
   new Pool({
     connectionString: withoutLibpqTlsParams(process.env.DATABASE_URL),
     ssl: sslConfig(process.env.DATABASE_URL),
@@ -103,7 +103,7 @@ export const pool =
     idle_in_transaction_session_timeout: 15_000,
   });
 
-if (process.env.NODE_ENV !== 'production') globalForDb.aptscorePool = pool;
+if (process.env.NODE_ENV !== 'production') globalForDb.aptrightPool = pool;
 
 export function query<T extends QueryResultRow>(
   sql: string,

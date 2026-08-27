@@ -8,9 +8,9 @@ import {
   type OpenHazardousSummary,
   type Trend,
   type TrendYear,
-} from "@aptscore/contracts";
-import { scoreBuilding, SCORING_CONFIG, type ScoredViolation } from "@aptscore/scoring";
-import { normalizeApartment, matchesUnit } from "@aptscore/contracts";
+} from "@aptright/contracts";
+import { scoreBuilding, SCORING_CONFIG, type ScoredViolation } from "@aptright/scoring";
+import { normalizeApartment, matchesUnit } from "@aptright/contracts";
 import { query } from "./db";
 import { cacheGet, cacheSet } from "./cache";
 import { nearbyLocation } from "./location";

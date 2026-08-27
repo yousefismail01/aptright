@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import type { ViolationRecord } from '@aptscore/contracts';
+import type { ViolationRecord } from '@aptright/contracts';
 import { CATEGORY_LABEL, CLASS_LABEL, violationSourceUrl } from '../../lib/format';
 import { DeadlineBar, deadlineOf } from './Deadline';
 

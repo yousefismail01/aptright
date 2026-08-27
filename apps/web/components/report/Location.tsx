@@ -1,4 +1,4 @@
-import type { LocationContext } from '@aptscore/contracts';
+import type { LocationContext } from '@aptright/contracts';
 import { Provenance } from './Provenance';
 import { RouteBullet } from './RouteBullet';
 

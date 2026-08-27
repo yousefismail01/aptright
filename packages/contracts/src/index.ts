@@ -1,6 +1,6 @@
 export { normalizeApartment, matchesUnit } from './apartment.js';
 import { z } from 'zod';
-import type { ScoreResult } from '@aptscore/scoring';
+import type { ScoreResult } from '@aptright/scoring';
 
 /* -------------------------------------------------------------------------
  * Geocoding

@@ -22,7 +22,7 @@ const SAMPLE = 4000;
 const asOf = new Date().toISOString().slice(0, 10);
 
 const pool = new pg.Pool({
-  connectionString: process.env.DATABASE_URL ?? 'postgres://127.0.0.1:5432/aptscore',
+  connectionString: process.env.DATABASE_URL ?? 'postgres://127.0.0.1:5432/aptright',
 });
 
 const { rows: buildings } = await pool.query(`

@@ -1,4 +1,4 @@
-import type { RentStabilization as Stab } from '@aptscore/contracts';
+import type { RentStabilization as Stab } from '@aptright/contracts';
 import { Provenance } from './Provenance';
 
 const HEADLINE: Record<Stab['status'], string> = {

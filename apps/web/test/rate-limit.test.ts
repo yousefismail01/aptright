@@ -12,7 +12,7 @@ describe('rateLimit', () => {
     vi.useFakeTimers();
     // Instance-local state lives on globalThis so warm reuse keeps it; clear it
     // between tests.
-    (globalThis as any).aptscoreRl = new Map();
+    (globalThis as any).aptrightRl = new Map();
   });
   afterEach(() => vi.useRealTimers());
 
@@ -51,7 +51,7 @@ describe('rateLimit', () => {
     for (let i = 0; i < 10_050; i++) rateLimit(req(`10.0.${(i / 256) | 0}.${i % 256}`));
     vi.advanceTimersByTime(60_001);
     rateLimit(req('9.9.9.9')); // triggers the sweep
-    expect((globalThis as any).aptscoreRl.size).toBeLessThan(10_050);
+    expect((globalThis as any).aptrightRl.size).toBeLessThan(10_050);
   });
 
   it('falls back to a stable key when no client IP header is present', () => {

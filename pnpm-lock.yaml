@@ -22,10 +22,10 @@ importers:
 
   apps/web:
     dependencies:
-      '@aptscore/contracts':
+      '@aptright/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@aptscore/scoring':
+      '@aptright/scoring':
         specifier: workspace:*
         version: link:../../packages/scoring
       '@vercel/analytics':
@@ -77,7 +77,7 @@ importers:
 
   packages/contracts:
     dependencies:
-      '@aptscore/scoring':
+      '@aptright/scoring':
         specifier: workspace:*
         version: link:../scoring
       zod:

@@ -1,4 +1,4 @@
-import type { AddressSuggestion } from '@aptscore/contracts';
+import type { AddressSuggestion } from '@aptright/contracts';
 
 /**
  * Buildings under comparison live entirely in the URL.

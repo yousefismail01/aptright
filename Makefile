@@ -1,5 +1,5 @@
 PG_BIN := $(shell brew --prefix)/opt/postgresql@16/bin
-PSQL   := $(PG_BIN)/psql -v ON_ERROR_STOP=1 -d aptscore
+PSQL   := $(PG_BIN)/psql -v ON_ERROR_STOP=1 -d aptright
 export PATH := $(PG_BIN):$(PATH)
 
 .PHONY: help db-create db-tune db-migrate etl-download etl-update etl-load etl-refresh etl-bootstrap dev test typecheck
@@ -7,8 +7,8 @@ export PATH := $(PG_BIN):$(PATH)
 help:
 	@grep -E '^[a-z-]+:.*?## .*$$' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | expand -t22
 
-db-create: ## Create the aptscore database
-	$(PG_BIN)/createdb aptscore 2>/dev/null || true
+db-create: ## Create the aptright database
+	$(PG_BIN)/createdb aptright 2>/dev/null || true
 
 db-tune: ## Apply Postgres tuning for the ETL (see db/postgresql.tuning.conf)
 	@grep -q postgresql.tuning.conf "$$(brew --prefix)/var/postgresql@16/postgresql.conf" || echo "include_if_exists = '$$(PWD)/db/postgresql.tuning.conf'" >> "$$(brew --prefix)/var/postgresql@16/postgresql.conf"
@@ -26,8 +26,8 @@ etl-update: ## Refresh from the city: re-download everything, reload, rebuild
 
 etl-load: ## Load downloaded CSVs into Postgres
 	./etl/load_pluto.sh
-	DATABASE_URL="postgres://$$(whoami)@127.0.0.1:5432/aptscore" ./etl/load_rentstab.sh
-	DATABASE_URL="postgres://$$(whoami)@127.0.0.1:5432/aptscore" node scripts/load-location.mjs
+	DATABASE_URL="postgres://$$(whoami)@127.0.0.1:5432/aptright" ./etl/load_rentstab.sh
+	DATABASE_URL="postgres://$$(whoami)@127.0.0.1:5432/aptright" node scripts/load-location.mjs
 	./etl/load.sh hpd_registrations
 	./etl/load.sh hpd_violations
 

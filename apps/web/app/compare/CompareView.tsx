@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import type { AddressSuggestion, Report, ReportResponse } from '@aptscore/contracts';
+import type { AddressSuggestion, Report, ReportResponse } from '@aptright/contracts';
 import { AddressAutocomplete } from '../../components/AddressAutocomplete';
 import {
   MAX_COMPARE, decodeEntry, entriesToHref, suggestionToEntry, type CompareEntry,

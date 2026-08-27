@@ -1,4 +1,4 @@
-import type { Report } from '@aptscore/contracts';
+import type { Report } from '@aptright/contracts';
 
 /**
  * Where a reader can check a violation against the city's own record.

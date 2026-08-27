@@ -1,6 +1,6 @@
 'use client';
 
-import type { Report } from '@aptscore/contracts';
+import type { Report } from '@aptright/contracts';
 import { Verdict } from './Verdict';
 import { Panel } from './Panel';
 import { RedFlags } from './RedFlags';

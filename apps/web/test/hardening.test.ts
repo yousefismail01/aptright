@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { AddressSuggestion } from '@aptscore/contracts';
+import { AddressSuggestion } from '@aptright/contracts';
 import { decodeEntry, encodeEntry } from '../lib/compare-params';
 import { buildSyncUrl } from '../lib/sync';
 import { violationSourceUrl } from '../lib/format';

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { Report, ViolationRecord } from '@aptscore/contracts';
+import type { Report, ViolationRecord } from '@aptright/contracts';
 import { Notice } from '../Notice';
 import { ViolationsTable } from './ViolationsTable';
 

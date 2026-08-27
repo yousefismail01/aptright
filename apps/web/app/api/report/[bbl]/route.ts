@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import type { ReportResponse } from '@aptscore/contracts';
+import type { ReportResponse } from '@aptright/contracts';
 import { bblExists, buildReport } from '../../../../lib/report';
 import { rateLimit } from '../../../../lib/rate-limit';
 

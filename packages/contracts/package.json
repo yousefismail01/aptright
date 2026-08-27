@@ -1,5 +1,5 @@
 {
-  "name": "@aptscore/contracts",
+  "name": "@aptright/contracts",
   "version": "0.0.0",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "zod": "^3.23.8",
-    "@aptscore/scoring": "workspace:*"
+    "@aptright/scoring": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^5.6.3",

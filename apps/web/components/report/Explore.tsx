@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { LocationContext, NearbyPlace } from '@aptscore/contracts';
+import type { LocationContext, NearbyPlace } from '@aptright/contracts';
 import { Provenance } from './Provenance';
 import { RouteBullet } from './RouteBullet';
 import { LocationMap } from './LocationMap';

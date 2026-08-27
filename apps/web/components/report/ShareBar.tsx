@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import type { Report } from '@aptscore/contracts';
+import type { Report } from '@aptright/contracts';
 import { encodeEntry } from '../../lib/compare-params';
 import { Notice } from '../Notice';
 

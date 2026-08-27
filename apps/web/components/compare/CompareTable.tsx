@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import type { Report } from '@aptscore/contracts';
+import type { Report } from '@aptright/contracts';
 import { formatOverrun } from '../report/Deadline';
 
 import type { CompareEntry } from '../../lib/compare-params';

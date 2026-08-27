@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import type { Report } from '@aptscore/contracts';
+import type { Report } from '@aptright/contracts';
 import { useState } from 'react';
 import { useShortlist } from '../lib/shortlist';
 import { Notice } from './Notice';

@@ -1,4 +1,4 @@
-import type { LandlordPortfolio, PortfolioBuilding } from '@aptscore/contracts';
+import type { LandlordPortfolio, PortfolioBuilding } from '@aptright/contracts';
 import { query } from './db';
 
 /**

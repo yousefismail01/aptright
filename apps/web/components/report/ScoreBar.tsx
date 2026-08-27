@@ -1,4 +1,4 @@
-import type { ScoreResult } from '@aptscore/scoring';
+import type { ScoreResult } from '@aptright/scoring';
 import { CATEGORY_LABEL } from '../../lib/format';
 
 export function ScoreBar({

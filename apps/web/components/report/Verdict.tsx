@@ -1,4 +1,4 @@
-import type { Report } from '@aptscore/contracts';
+import type { Report } from '@aptright/contracts';
 import { buildVerdict } from '../../lib/verdict';
 
 /* The stamp across the top of the file. One line of colour, the way a status

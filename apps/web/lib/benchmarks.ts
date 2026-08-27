@@ -1,4 +1,4 @@
-import type { Benchmarks } from '@aptscore/contracts';
+import type { Benchmarks } from '@aptright/contracts';
 import { query } from './db';
 
 const BUCKET_LABEL: Record<string, string> = {

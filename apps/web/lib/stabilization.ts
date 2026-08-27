@@ -1,4 +1,4 @@
-import type { RentStabilization, StabilizationReason } from '@aptscore/contracts';
+import type { RentStabilization, StabilizationReason } from '@aptright/contracts';
 import { query } from './db';
 
 /**

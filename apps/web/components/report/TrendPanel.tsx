@@ -1,4 +1,4 @@
-import type { Report, TrendYear } from '@aptscore/contracts';
+import type { Report, TrendYear } from '@aptright/contracts';
 import { Provenance } from './Provenance';
 
 /**

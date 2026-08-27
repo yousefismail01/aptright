@@ -1,4 +1,4 @@
-import type { Report } from '@aptscore/contracts';
+import type { Report } from '@aptright/contracts';
 import { Provenance } from './Provenance';
 
 /**

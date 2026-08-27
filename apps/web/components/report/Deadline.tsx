@@ -1,4 +1,4 @@
-import type { ViolationRecord } from '@aptscore/contracts';
+import type { ViolationRecord } from '@aptright/contracts';
 
 /**
  * THE CORRECT-BY DATE, RENDERED.

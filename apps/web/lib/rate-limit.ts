@@ -19,8 +19,8 @@ const WINDOW_MS = 60_000;
 const MAX_TRACKED_IPS = 10_000;
 
 interface Window { count: number; resetAt: number }
-const globalForRl = globalThis as unknown as { aptscoreRl?: Map<string, Window> };
-const windows = (globalForRl.aptscoreRl ??= new Map<string, Window>());
+const globalForRl = globalThis as unknown as { aptrightRl?: Map<string, Window> };
+const windows = (globalForRl.aptrightRl ??= new Map<string, Window>());
 
 /** Returns a 429 response when the caller is over budget, otherwise null. */
 export function rateLimit(req: Request): NextResponse | null {

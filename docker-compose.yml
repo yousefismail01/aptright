@@ -8,15 +8,15 @@ services:
   db:
     image: postgis/postgis:16-3.4
     environment:
-      POSTGRES_DB: aptscore
-      POSTGRES_USER: aptscore
-      POSTGRES_PASSWORD: aptscore
+      POSTGRES_DB: aptright
+      POSTGRES_USER: aptright
+      POSTGRES_PASSWORD: aptright
     ports: ['5432:5432']
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./db/migrations:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U aptscore -d aptscore']
+      test: ['CMD-SHELL', 'pg_isready -U aptright -d aptright']
       interval: 5s
       timeout: 5s
       retries: 20
@@ -31,9 +31,9 @@ services:
     depends_on:
       db: { condition: service_healthy }
     environment:
-      NYCDB_DB: aptscore
-      NYCDB_USER: aptscore
-      NYCDB_PASSWORD: aptscore
+      NYCDB_DB: aptright
+      NYCDB_USER: aptright
+      NYCDB_PASSWORD: aptright
       NYCDB_HOST: db
       NYCDB_PORT: '5432'
     volumes:
