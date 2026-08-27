@@ -52,7 +52,29 @@ for (const b of sample) {
   const units = Math.max(b.unit_count_effective, SCORING_CONFIG.minUnitsForNormalization);
   const ts = total / units / effectiveYears;
   const sql = Number(b.weighted_load);
-  const drift = Math.abs(ts - sql) / Math.max(ts, sql, 0.001);
+  /*
+   * RELATIVE ERROR ALONE CANNOT JUDGE A ROUNDED COLUMN.
+   *
+   * weighted_load is numeric(10,3), so what SQL stores is the true value
+   * rounded to three decimals. At a load of 0.001 that rounding is worth up to
+   * 50% relative error on its own, and the old floor of 0.001 was small enough
+   * to let it through as a real disagreement.
+   *
+   * That did not matter while closedOnTime weighed 1.0, because almost nothing
+   * sat near zero. After the retune 52% of the corpus is at exactly zero and a
+   * further 15,415 buildings are under 0.05, so a random sample of forty now
+   * fails or passes on the luck of the draw -- a data integrity audit caught it
+   * flapping at 36.6% while the two models agreed to three decimal places.
+   *
+   * A check that flaps cannot tell you about a real divergence, which is the
+   * only thing it exists for. So a disagreement has to be large BOTH ways:
+   * more than 1% relative and more than half a storage step absolute. Rounding
+   * can never produce the second, and a genuine model divergence always will.
+   */
+  const ROUNDING_STEP = 0.0005;             // half of numeric(10,3)'s last digit
+  const absolute = Math.abs(ts - sql);
+  const relative = absolute / Math.max(ts, sql, 1e-9);
+  const drift = absolute <= ROUNDING_STEP ? 0 : relative;
   worst = Math.max(worst, drift);
   checked += 1;
 }

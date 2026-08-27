@@ -68,11 +68,21 @@ FROM aptscore.dataset_versions ORDER BY hours_since DESC;
 **5. A table feeding a report with no `dataset_versions` row.** Absence has to
 be visible; three tables sat outside it for weeks.
 
+`dataset_versions` keys on logical names and `pg_stat_user_tables` on physical
+ones, so map the three that differ or this cries wolf every run:
+`violation_scored` is `hpd_violations`, `pluto` is `pluto_latest`,
+`building_complaints` is `hpd_complaints`.
+
 ```sql
-SELECT relname FROM pg_stat_user_tables
+SELECT relname, n_live_tup FROM pg_stat_user_tables
  WHERE schemaname='aptscore' AND n_live_tup > 10000
-   AND relname NOT IN (SELECT dataset FROM aptscore.dataset_versions);
+   AND relname NOT IN (SELECT dataset FROM aptscore.dataset_versions)
+   AND relname NOT IN ('violation_scored','pluto','building_complaints');
 ```
+
+`building_metrics` and `landlord_portfolios` are expected here: both are derived
+rather than loaded, so they have no source to be stale against. Worth noting if
+their row counts move sharply, not worth reporting as unregistered.
 
 **6. Scoring weights in the database disagreeing with the package.** SQL and
 TypeScript must compute the same load.
@@ -80,6 +90,13 @@ TypeScript must compute the same load.
 ```bash
 node scripts/verify-scoring-parity.mjs   # must print PASS
 ```
+
+This script used to flap. `weighted_load` is `numeric(10,3)` and the check
+measured relative error with a floor too small to absorb that rounding, so with
+half the corpus sitting at or near zero after the retune a random sample of
+forty passed or failed on the draw. It now requires a disagreement to be large
+both relatively and absolutely, so a FAIL is a real divergence. If it fails,
+`sync-scoring-weights.mjs` and `refresh_weighted_load()` are the usual cause.
 
 **7. Buildings naming an owner from a registration that has lapsed.** The
 ownership sync allows a year's grace; far beyond that means it stopped running.

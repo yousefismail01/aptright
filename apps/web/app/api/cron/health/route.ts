@@ -59,6 +59,33 @@ const STALE_AFTER_HOURS: Record<string, number> = {
 };
 
 /**
+ * HOW OLD THE DATA IS, WHICH IS NOT HOW LONG AGO WE FETCHED IT.
+ *
+ * The check above asks whether the pipeline ran. It cannot ask whether the
+ * pipeline brought anything back, and those are different failures: a loader
+ * pointed at a file the city stopped updating runs perfectly, on schedule,
+ * forever, and reports healthy while the figures on the site age out.
+ *
+ * A data integrity audit found exactly that. rent_stabilization was loaded
+ * eight days ago carrying data as of 2024-12-31 -- 604 days old, against a
+ * source DHCR publishes annually, so a whole year's list was missing and every
+ * "41 apartments registered stabilized for 2024" line was a year out of date.
+ * The freshness check said ok, because the load was recent.
+ *
+ * These limits are each source's own publishing cadence with room for a late
+ * one, not round numbers.
+ */
+const DATA_STALE_AFTER_DAYS: Record<string, number> = {
+  hpd_violations: 7,       // restamped daily
+  hpd_registrations: 60,   // published in batches
+  hpd_contacts: 60,
+  evictions: 30,           // marshals file continuously
+  hpd_complaints: 45,      // aggregated by hand, monthly at best
+  pluto_latest: 400,       // a few releases a year
+  rent_stabilization: 550, // annual; a missed year should be visible
+};
+
+/**
  * Tell the outside world we are alive, and never let that fail the check.
  *
  * A heartbeat service being down is not a reason to report the data as stale --
@@ -81,20 +108,32 @@ export async function GET(req: Request) {
   if (denied) return denied;
 
   try {
-    const rows = await query<{ dataset: string; hours: string | null }>(
+    const rows = await query<{
+      dataset: string; hours: string | null; data_age_days: string | null;
+    }>(
       `SELECT dataset,
-              EXTRACT(EPOCH FROM (now() - loaded_at)) / 3600 AS hours
+              EXTRACT(EPOCH FROM (now() - loaded_at)) / 3600 AS hours,
+              (CURRENT_DATE - data_as_of)                    AS data_age_days
          FROM aptscore.dataset_versions`);
 
     const checks = rows.map((r) => {
       const limit = STALE_AFTER_HOURS[r.dataset] ?? 8_760;
+      const dataLimit = DATA_STALE_AFTER_DAYS[r.dataset] ?? 400;
       const hours = r.hours === null ? null : Math.round(Number(r.hours));
+      const dataAge = r.data_age_days === null ? null : Number(r.data_age_days);
+      // A dataset that has never loaded is stale by definition, not unknown.
+      const loadStale = hours === null || hours > limit;
+      // A null data_as_of is not held against a dataset that does not publish
+      // one; the load check still covers it.
+      const dataStale = dataAge !== null && dataAge > dataLimit;
       return {
         dataset: r.dataset,
         hoursSinceLoad: hours,
         limit,
-        // A dataset that has never loaded is stale by definition, not unknown.
-        stale: hours === null || hours > limit,
+        dataAgeDays: dataAge,
+        dataLimitDays: dataLimit,
+        stale: loadStale || dataStale,
+        reason: loadStale ? 'not loaded recently' : dataStale ? 'data is old' : null,
       };
     });
 
