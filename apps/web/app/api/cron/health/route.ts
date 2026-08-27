@@ -82,7 +82,28 @@ const DATA_STALE_AFTER_DAYS: Record<string, number> = {
   evictions: 30,           // marshals file continuously
   hpd_complaints: 45,      // aggregated by hand, monthly at best
   pluto_latest: 400,       // a few releases a year
-  rent_stabilization: 550, // annual; a missed year should be visible
+  /*
+   * 800, not the 550 this was first set to, and the difference is a lesson
+   * about where a threshold comes from.
+   *
+   * 550 was my guess at "annual, plus slack". It fired at 604 days, and the
+   * data was not stale: the source carries no newer year. JustFix's doffer
+   * extract of DOF Statements of Account is the only public per-BBL series,
+   * rentstab_counts_from_doffer_2024.csv stops at a uc2024 column, and the file
+   * was last modified 2026-02-10 -- thirteen months after the year it
+   * describes. There is nothing to load.
+   *
+   * So the limit is now set from the publisher's measured cadence rather than
+   * from what "annual" sounds like: 2024 counts arriving in Feb 2026 means 2025
+   * counts are due around Feb 2027, at which point this data would be roughly
+   * 790 days old. 800 fires shortly after that, when the source really has
+   * stopped rather than when it is merely slow.
+   *
+   * Raising a threshold to quiet a true alarm would be dishonest. This one is
+   * raised because the alarm was false, and the thing that makes that checkable
+   * is the header of the source file, not an opinion about publishing schedules.
+   */
+  rent_stabilization: 800,
 };
 
 /**

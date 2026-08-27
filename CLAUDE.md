@@ -97,6 +97,16 @@ swap inside one transaction. The older scripts truncate before they know the
 fetch succeeded, so a network failure empties the table and every report quietly
 reports zero. Guard first, write second.
 
+**A stale-data alarm is a claim about the source, and it has to be checked
+against the source.** `rent_stabilization` tripped the freshness check at 604
+days. The data was not stale: JustFix's doffer extract is the only public
+per-BBL series, its file stops at a `uc2024` column, and there is nothing newer
+to load. The threshold was a guess at "annual plus slack" and the fix was to set
+it from the publisher's measured cadence instead. Before loading anything in
+response to a staleness alert, confirm the source has actually published
+something newer — the header of the file is the evidence, not the schedule you
+assume it keeps.
+
 **Absence must be visible.** `dataset_versions` holds a row per dataset and
 `/api/cron/health` alerts when one stops moving. A table added without a row
 there is a table whose staleness can only ever be noticed, never detected.
