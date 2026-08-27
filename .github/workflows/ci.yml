@@ -35,10 +35,16 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       # The workspace packages compile to dist/ and the web app imports them.
-      # Building these first is what makes the typecheck meaningful rather than
-      # a check against a stale dist from whenever someone last built locally.
-      - run: pnpm -C packages/contracts build
-      - run: pnpm -C packages/scoring build
+      # Building them first is what makes the typecheck meaningful rather than a
+      # check against a stale dist from whenever somebody last built locally.
+      #
+      # `pnpm -r` and not two named steps in an order I chose. contracts imports
+      # a type from scoring, so scoring has to be built first -- I had it the
+      # other way round and CI failed on a clean checkout while a laptop built
+      # fine, because the laptop already had scoring/dist lying around from an
+      # earlier run. -r walks the workspace dependency graph and cannot get the
+      # order wrong. This is the first thing CI caught, on its second run.
+      - run: pnpm -r build
 
       - run: pnpm -C apps/web typecheck
       - run: pnpm -C apps/web test
