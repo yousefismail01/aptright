@@ -2,26 +2,29 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
 import { useShortlist } from '../../lib/shortlist';
 
 /**
  * NAVIGATION AS THE FILE DRAWER.
  *
- * ONE DRAWER, EVERY WIDTH. The sections used to sit inline across the header on
- * a wide screen and collapse into a panel on a narrow one, which meant two
- * layouts to keep honest and two places for the active marker to be drawn
- * differently. They are now always behind the same control, so the header
- * carries exactly two things: who we are, and the one action worth taking.
+ * The active section sits on the header's bottom rule like the tab of the
+ * folder you have open, the same language as `.sheet-tab`. The tab is drawn by
+ * letting each link fill a fixed-height header row, so its own bottom edge
+ * lands on the border with no arithmetic.
  *
- * That action is the search, and it is now sized like it: it is what people
- * came to do, and it was competing at equal weight with three links to pages
- * most readers never open.
+ * EVERYTHING IS VISIBLE AT EVERY WIDTH. There is no disclosure and nothing
+ * behind a control: three sections is not enough to hide, and a menu that has
+ * to be opened to discover it holds three links costs a press to tell you
+ * something the space could have said outright.
  *
- * The panel is a disclosure under the header rather than a full screen overlay,
- * because the drawer is part of this page and not a different place. It runs
- * the full width on a phone and sits as a bounded card on the right on a wide
- * screen, under the control that opened it.
+ * ON A PHONE IT TAKES ITS OWN LINE. Beside the wordmark and a full width
+ * action there is no room left, and a flex child with nothing to give collapses
+ * to zero -- which is not a tighter layout, it is the links being invisible
+ * again with extra steps. A second row costs forty pixels of a phone screen and
+ * keeps every section reachable, which is the trade the drawer was making badly.
+ *
+ * Within its line the row scrolls sideways rather than wrapping, the same
+ * behaviour the report's category tabs use, so the gesture is not new.
  */
 
 const SECTIONS = [
@@ -34,146 +37,38 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** How long the exit animation in globals.css runs. */
-const EXIT_MS = 130;
-
-function prefersReducedMotion() {
-  return typeof window !== 'undefined'
-    && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
-export function SiteNav() {
+export function SiteNav({ className = '' }: { className?: string }) {
   const pathname = usePathname() ?? '/';
   const { list, ready } = useShortlist();
 
-  /**
-   * Two pieces of state, because a panel that fades out has to outlive the
-   * decision to close it. `open` is the intent, and drives aria-expanded and
-   * which animation plays; `mounted` is whether the element is in the tree at
-   * all, and trails it by the length of the exit.
-   *
-   * Under prefers-reduced-motion there is no exit to wait for, so the delay is
-   * skipped entirely rather than leaving a fully opaque panel sitting there for
-   * a tenth of a second doing nothing.
-   */
-  const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
-  const exitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
-  const toggleRef = useRef<HTMLButtonElement>(null);
-
-  const close = useCallback(() => {
-    setOpen(false);
-    if (exitTimer.current) clearTimeout(exitTimer.current);
-    if (prefersReducedMotion()) { setMounted(false); return; }
-    exitTimer.current = setTimeout(() => setMounted(false), EXIT_MS);
-  }, []);
-
-  const openDrawer = useCallback(() => {
-    if (exitTimer.current) clearTimeout(exitTimer.current);
-    setMounted(true);
-    setOpen(true);
-  }, []);
-
-  // A timer that fires after the component has gone would set state on nothing.
-  useEffect(() => () => { if (exitTimer.current) clearTimeout(exitTimer.current); }, []);
-
-  // Navigating is the end of the interaction; the panel should not survive it.
-  useEffect(() => { close(); }, [pathname, close]);
-
-  useEffect(() => {
-    if (!open) return;
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') { close(); toggleRef.current?.focus(); }
-    }
-    function onPointer(e: PointerEvent) {
-      const t = e.target as Node;
-      if (!panelRef.current?.contains(t) && !toggleRef.current?.contains(t)) close();
-    }
-    document.addEventListener('keydown', onKey);
-    document.addEventListener('pointerdown', onPointer);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.removeEventListener('pointerdown', onPointer);
-    };
-  }, [open, close]);
-
+  // Nothing until the browser has read local storage: a count rendered from an
+  // empty server-side list would flash zero at somebody who has four saved.
   const count = ready && list.length > 0 ? list.length : null;
 
   return (
-    <>
-      <nav className="flex items-center gap-3" aria-label="Sections">
-        <Link
-          href="/report"
-          className="whitespace-nowrap rounded-sm bg-ink px-5 py-2.5 text-base font-medium
-                     text-paper transition-colors hover:bg-ink-soft active:bg-ink"
-        >
-          Check an address
-        </Link>
-
-        <button
-          ref={toggleRef}
-          type="button"
-          onClick={() => (open ? close() : openDrawer())}
-          aria-expanded={open}
-          aria-controls="site-drawer"
-          aria-label={open ? 'Close menu' : 'Open menu'}
-          className="-mr-1 flex items-center rounded-sm px-2 py-2 text-ink-soft
-                     transition-colors hover:text-ink"
-        >
-          <svg width="22" height="22" viewBox="0 0 20 20" aria-hidden className="shrink-0">
-            {open ? (
-              <g stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
-                <path d="M5 5l10 10M15 5L5 15" />
-              </g>
-            ) : (
-              <g stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
-                <path d="M3 6h14M3 10h14M3 14h14" />
-              </g>
-            )}
-          </svg>
-          {/* Something is in the saved list, and the drawer is the only way to
-              see it now, so the header has to say so without opening. */}
-          {count !== null && !open && (
-            <span className="ml-1.5 h-1.5 w-1.5 rounded-full bg-signal" aria-hidden />
-          )}
-        </button>
-      </nav>
-
-      {mounted && (
-        <div
-          id="site-drawer"
-          ref={panelRef}
-          className={`absolute inset-x-0 top-full border-b border-rule bg-paper-raised
-                     sm:left-auto sm:right-0 sm:w-72 sm:rounded-sm sm:border ${
-            open ? 'drawer-in' : 'drawer-out'
-          }`}
-        >
-          <ul className="page divide-y divide-rule-soft py-1 sm:px-2">
-            {SECTIONS.map(({ href, label }) => {
-              const active = isActive(pathname, href);
-              return (
-                <li key={href}>
-                  <Link
-                    href={href}
-                    aria-current={active ? 'page' : undefined}
-                    className={`flex items-center justify-between gap-3 border-l-2 py-3 pl-3
-                                text-sm transition-colors ${
-                      active
-                        ? 'border-ink bg-paper-sunk font-medium text-ink'
-                        : 'border-transparent text-ink-soft active:bg-paper-sunk'
-                    }`}
-                  >
-                    {label}
-                    {href === '/saved' && count !== null && <Tally n={count} />}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
-    </>
+    <nav
+      aria-label="Sections"
+      className={`flex min-w-0 items-stretch gap-5 overflow-x-auto text-sm
+                  [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${className}`}
+    >
+      {SECTIONS.map(({ href, label }) => {
+        const active = isActive(pathname, href);
+        return (
+          <Link
+            key={href}
+            href={href}
+            aria-current={active ? 'page' : undefined}
+            className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2
+                        transition-colors ${
+              active ? 'border-ink text-ink' : 'border-transparent text-ink-soft hover:text-ink'
+            }`}
+          >
+            {label}
+            {href === '/saved' && count !== null && <Tally n={count} />}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }
 
