@@ -63,8 +63,23 @@ export default function HowItWorks() {
           what it actually is. Lead and heat sit at the top, paperwork at the bottom.
         </p>
         <p>
-          <strong className="text-ink">Age matters.</strong> Weight halves every two years, and
-          anything still open counts triple, because that is a condition you would be moving into.
+          <strong className="text-ink">Age matters, more than we first thought.</strong> Weight
+          halves every nine months, and anything still open counts triple, because that is a
+          condition you would be moving into.
+        </p>
+        <p>
+          <strong className="text-ink">A violation fixed on time counts nothing.</strong> That is
+          not a judgement about the landlord, it is what the records show: we tested the score
+          against five years of history, asking whether a building&rsquo;s record predicts a new
+          hazardous violation in the year that follows. A violation the owner fixed inside the
+          city&rsquo;s deadline turned out to say almost nothing about what happens next. So the
+          number is about the building&rsquo;s condition now, not a verdict on its owner.
+        </p>
+        <p>
+          The owner&rsquo;s record has not gone anywhere. The repair rate below, the direction of
+          travel, and the portfolio they are named on are all on the report, stated separately —
+          and when a building is clean today but the landlord rarely meets a deadline, the verdict
+          at the top says so. Two claims stated plainly beat one number quietly making both.
         </p>
         <p>
           We divide the total by the number of apartments, so a 200 unit building is not punished
