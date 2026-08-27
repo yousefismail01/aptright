@@ -65,8 +65,29 @@ export const SCORING_CONFIG = {
 
   /**
    * An open violation counts triple: it is a present-tense condition the
-   * prospective tenant would inherit. Closed-late signals a landlord who fixes
-   * things only under pressure; closed-on-time is the baseline.
+   * prospective tenant would inherit.
+   *
+   * A VIOLATION FIXED ON TIME NOW COUNTS ZERO, and this was measured rather
+   * than argued. scripts/backtest-score.mjs asked whether a building's record
+   * predicts a new Class B or C violation in the following year, across five
+   * out-of-time cohorts. With closedOnTime at 1.0 and a two-year half-life the
+   * model scored 0.727 on held-out cohorts among buildings that already carry a
+   * record -- worse than simply counting open hazardous violations per unit,
+   * which managed 0.734. Discounting resolved history and shortening the memory
+   * took it to 0.801.
+   *
+   * The reading is blunt: a violation the landlord fixed on time carries
+   * essentially no information about what happens next. It is history, and this
+   * number is a forecast.
+   *
+   * WHICH MOVES WHAT THE SCORE MEANS, so it is worth being explicit. The score
+   * is now about the building's present condition and no longer a blended
+   * verdict on the owner's behaviour. The owner's behaviour has not stopped
+   * mattering and has not been hidden -- the cure rate, the direction of travel
+   * and the portfolio record are their own sections of the report, and the
+   * verdict now says so out loud when a clean building sits behind a landlord
+   * with a poor record. Two claims stated separately beat one number that was
+   * quietly both.
    *
    * `dismissed` is 0 by design, not by oversight. HPD dismisses 29% of all
    * violations (3.28M of 11.2M in the 2026-08 data) -- the notice was withdrawn,
@@ -78,13 +99,20 @@ export const SCORING_CONFIG = {
    */
   statusMult: {
     open: 3.0,
-    closedLate: 1.5,
-    closedOnTime: 1.0,
+    closedLate: 0.25,
+    closedOnTime: 0.0,
     dismissed: 0.0,
   } satisfies Record<ViolationOutcome, number>,
 
-  /** Exponential recency decay: weight halves every N years. */
-  recencyHalfLifeYears: 2.0,
+  /**
+   * Exponential recency decay: weight halves every N years.
+   *
+   * MEASURED, NOT CHOSEN, as of the backtest. Two years was a reasonable guess
+   * and it was too long: nine months predicts the next hazardous citation
+   * substantially better, because what a stale record mostly carries is a
+   * landlord who has already dealt with it.
+   */
+  recencyHalfLifeYears: 0.75,
 
   /** Violations older than this are dropped entirely rather than decayed to dust. */
   lookbackYears: 10,
@@ -111,6 +139,21 @@ export const SCORING_CONFIG = {
    * after any change to the base weights or the category rules -- both move the
    * load distribution, and a stale constant produces scores that look
    * authoritative and mean nothing.
+   *
+   * RE-FITTED after the status multipliers and the half-life changed, and it
+   * did not move: 5.193 recommended against 5.2 standing. Discounting resolved
+   * history pushed load down, shortening the memory to nine months concentrated
+   * what was left on recent open violations, and the two effects cancelled at
+   * the median almost exactly. The share of buildings sitting at a perfect 100
+   * went from 50.2% to 52.0%, which was the thing worth checking: a change that
+   * flattened half the city onto one number would have been a worse score no
+   * matter what its AUC said.
+   *
+   * AND NOTE WHAT loadCurveK CANNOT DO. The score is strictly decreasing in
+   * load, so this constant cannot change which building ranks above which --
+   * it has no effect on discrimination, on the percentile, or on the AUC the
+   * backtest measures. It decides how the ranking reads on a 0-100 scale and
+   * nothing else. Do not tune it expecting accuracy.
    *
    * KNOWN LIMITATION: this is an absolute curve. The plan calls for percentile
    * scoring within NTA, which is strictly better and arrives in P1 -- "worse

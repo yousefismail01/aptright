@@ -1,3 +1,4 @@
+import { SCORING_CONFIG } from '@aptscore/scoring';
 import { query } from './db';
 
 /**
@@ -50,7 +51,13 @@ export async function buildingSummary(bbl: string): Promise<BuildingSummary | nu
   const openHazardous = Number(r.open_b) + Number(r.open_c);
   const load = r.weighted_load === null ? null : Number(r.weighted_load);
   // Mirrors packages/scoring so the card and the report agree.
-  const score = load === null ? null : Math.round(100 * Math.pow(1 + load, -1 / 5.2));
+  // Mirrors packages/scoring, reading the same constant rather than repeating
+  // it. A literal 5.2 lived here and would have silently disagreed with the
+  // report the moment the curve was recalibrated -- the card and the page
+  // showing two different scores for one building.
+  const score = load === null
+    ? null
+    : Math.round(100 * Math.pow(1 + load, -1 / SCORING_CONFIG.loadCurveK));
 
   const headline =
     score === null ? 'No record on file'

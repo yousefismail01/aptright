@@ -202,9 +202,33 @@ export function buildVerdict(report: Report): Verdict {
     && bm?.openHazardous?.worseThanPct !== undefined
     && bm.openHazardous.worseThanPct >= 90;
 
+  /**
+   * A CLEAN SLATE UNDER A LANDLORD WHO DOES NOT KEEP ONE.
+   *
+   * The score stopped weighing resolved history when the backtest showed a
+   * violation fixed on time carries no information about the next one. That
+   * makes it a better forecast and it takes something away: a building could
+   * score 88 today on the strength of an empty slate while its owner has been
+   * cited three hundred times and meets the city's deadline 7% of the time.
+   *
+   * The score should not go back to blending those -- one number that is
+   * quietly two claims is how "43" became impossible to interpret. But the
+   * verdict is prose, and prose can hold both. This is the sentence a renter
+   * signing a two year lease is owed, and the fact behind it was already on the
+   * page, three sections down, where nobody looks first.
+   */
+  const poorRepairRecord =
+    m.cureRate !== null
+    && m.cureRateN >= 10
+    && m.cureRate < 0.25
+    && (bm?.cureRate?.median == null || m.cureRate < bm.cureRate.median);
+
   let tone: VerdictTone;
   let headline: string;
-  if (score >= 75 && openHaz === 0) {
+  if (score >= 75 && openHaz === 0 && poorRepairRecord) {
+    tone = 'mixed';
+    headline = 'Clean today, but look at the repair record';
+  } else if (score >= 75 && openHaz === 0) {
     tone = 'good';
     headline = 'Nothing here should stop you';
   } else if (extremeForItsSize) {
@@ -216,6 +240,15 @@ export function buildVerdict(report: Report): Verdict {
   } else {
     tone = 'bad';
     headline = 'Go in with your eyes open';
+  }
+
+  // Said first, not buried: this is the whole reason the headline changed.
+  if (score >= 75 && openHaz === 0 && poorRepairRecord) {
+    bad.unshift(
+      `Nothing is outstanding right now, but this landlord has met the city’s deadline on `
+      + `only ${Math.round(m.cureRate! * 100)}% of ${m.cureRateN} violations`,
+    );
+    ask.unshift('Ask how quickly repairs get made once you have reported them.');
   }
 
   const detail =
