@@ -88,6 +88,20 @@ const since = new Date(Date.now() - YEARS * 365.25 * 86400_000)
  * Socrata cannot group sixteen million rows inside its own timeout, so every
  * request is narrowed to one borough and one year. The window is the only thing
  * that made this finish; page size and retries only stopped it failing.
+ *
+ * PAGE STAYS AT 5,000, AND THIS IS WHY -- MEASURED, so nobody has to wonder
+ * again. Offset paging over a GROUP BY re-runs the aggregation for every page,
+ * so a larger page looks like it should mean fewer aggregations and less work.
+ * It does not. Timed against one year window citywide:
+ *
+ *     $limit=5000    5,000 groups in  37.8s
+ *     $limit=50000  50,000 groups in 125.6s
+ *
+ * Ten times the rows for three times the wait, which is a real gain per row --
+ * and it changes nothing that matters, because a single 50,000 row page already
+ * burns 125 of the 300 seconds a Vercel function is allowed. This job cannot be
+ * a cron at any page size. It is a machine that runs it, a health check that
+ * says when it is overdue, and that is the honest shape of it.
  */
 async function get(qs, label, attempt = 0) {
   try {
