@@ -54,11 +54,11 @@ export const DataQualityCode = z.enum([
   'UNIT_COUNT_UNKNOWN',         // cannot normalize per unit => cannot score
   'MULTIPLE_BUILDINGS_ON_LOT',  // BBL-level counts may describe a different structure
   'CURE_RATE_SAMPLE_TOO_SMALL', // denominator below SCORING_CONFIG.cureRateMinN
-  'COMPLAINTS_NOT_LOADED',
+  'COMPLAINTS_NOT_LOADED',      // no complaint rows for this building; absence != zero
   // PLUTO holds the lot and records zero residential units on it. Distinct from
   // BUILDING_NOT_IN_PLUTO, which means we could not find the lot at all: this
   // one means we found it and it is not housing.
-  'LOT_NOT_RESIDENTIAL',      // P0 does not load hpd_complaints; absence != zero
+  'LOT_NOT_RESIDENTIAL',
   'UNIT_NOT_MATCHED',           // a unit was supplied but matched no violation record
   'STALE_DATA',                 // underlying dataset older than the freshness budget
   'PARTIAL_COVERAGE',           // this deployment carries a subset of the city
