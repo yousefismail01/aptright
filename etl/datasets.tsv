@@ -8,7 +8,7 @@
 # nycdb_dataset  which `nycdb --load` target produces this table, or "-" when
 #                we load it ourselves. Note hpd_registrations produces TWO
 #                tables, which is why this column exists.
-pluto_latest	64uk-42ks	aptscore.pluto	unitsres	-
+pluto_latest	64uk-42ks	aptright.pluto	unitsres	-
 hpd_registrations	tesw-yqqr	public.hpd_registrations	registrationid	hpd_registrations
 hpd_contacts	feu5-w2e2	public.hpd_contacts	registrationid	hpd_registrations
 hpd_violations	wvxf-dwi5	public.hpd_violations	violationid	hpd_violations

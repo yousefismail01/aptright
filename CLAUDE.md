@@ -46,8 +46,8 @@ and all of this has to follow:
 
 1. `pnpm -C packages/scoring build`
 2. `node scripts/sync-scoring-weights.mjs` — pushes weights into the DB tables
-3. `SELECT aptscore.refresh_weighted_load();`
-4. `SELECT aptscore.refresh_percentiles();` — **do not skip.** Percentiles are
+3. `SELECT aptright.refresh_weighted_load();`
+4. `SELECT aptright.refresh_percentiles();` — **do not skip.** Percentiles are
    stored, not derived on read, so a missed refresh leaves every "heavier than
    96% of buildings in ..." line stale while the score beside it is current
 5. `node scripts/calibrate.mjs` and `node scripts/verify-scoring-parity.mjs`

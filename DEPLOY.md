@@ -69,13 +69,13 @@ At launch, drop both variables and restore the full dump.
 
 2. **Slim, then load the hosted database.** `drop_raw_sources()` removes the
    nycdb tables that only the full rebuild needs — the daily sync writes to
-   `aptscore.violation_scored` directly from the API.
+   `aptright.violation_scored` directly from the API.
 
    ```bash
-   psql -d aptscore -c "SELECT aptscore.prune_violations(11);"
-   psql -d aptscore -c "SELECT aptscore.drop_raw_sources();"
-   psql -d aptscore -c "VACUUM FULL aptscore.violation_scored;"
-   pg_dump -n aptscore aptscore | psql "$PRODUCTION_DATABASE_URL"
+   psql -d aptright -c "SELECT aptright.prune_violations(11);"
+   psql -d aptright -c "SELECT aptright.drop_raw_sources();"
+   psql -d aptright -c "VACUUM FULL aptright.violation_scored;"
+   pg_dump -n aptright aptright | psql "$PRODUCTION_DATABASE_URL"
    ```
 
 3. **Set environment variables** (see `apps/web/.env.example`):
@@ -115,11 +115,11 @@ late or the job fires early.
 
 ## Operations
 
-Watch `rowsSynced` and `incomplete` in `aptscore.sync_state`:
+Watch `rowsSynced` and `incomplete` in `aptright.sync_state`:
 
 ```sql
 SELECT dataset, watermark, last_run_at, rows_synced, incomplete
-FROM aptscore.sync_state;
+FROM aptright.sync_state;
 ```
 
 - `rows_synced` at 0 for several days running means the sync is not seeing

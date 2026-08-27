@@ -73,7 +73,7 @@ There is deliberately **no separate API service**. The endpoints are Next route
 handlers in the same app, so hosting is one Vercel project: one build, one cold
 start, and no service-to-service hop on every report. See [DEPLOY.md](DEPLOY.md).
 
-**`nycdb` owns the `public` schema; we own `aptscore`.** `nycdb --load` drops and
+**`nycdb` owns the `public` schema; we own `aptright`.** `nycdb --load` drops and
 recreates its tables, so anything we derive must live outside `public` or it is
 destroyed on every refresh.
 
@@ -119,7 +119,7 @@ Two scripts guard the numbers, and both run as part of `make etl-refresh`:
   TypeScript over real buildings and fails if they disagree by more than 1%.
   The percentile is produced in SQL and the score beside it in TypeScript; if
   those drift the page contradicts itself and nothing else would notice.
-- `aptscore.reconcile_dataset_versions()` restates the sources panel from what
+- `aptright.reconcile_dataset_versions()` restates the sources panel from what
   the database actually holds.
 
 Both have caught real regressions. The parity check failed the moment the

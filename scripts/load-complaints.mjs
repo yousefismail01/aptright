@@ -213,13 +213,13 @@ const rows = [...merged].map(([k, v]) => {
 const client = await pool.connect();
 try {
   await client.query('BEGIN');
-  await client.query('TRUNCATE aptscore.building_complaints');
+  await client.query('TRUNCATE aptright.building_complaints');
   for (let i = 0; i < rows.length; i += 1000) {
     const chunk = rows.slice(i, i + 1000);
     const values = chunk.map((_, j) =>
       `($${j * 6 + 1},$${j * 6 + 2},$${j * 6 + 3},$${j * 6 + 4},$${j * 6 + 5},$${j * 6 + 6})`).join(',');
     await client.query(
-      `INSERT INTO aptscore.building_complaints
+      `INSERT INTO aptright.building_complaints
          (bbl, major_category, complaints_3yr, emergency_3yr, open_now, window_end)
        VALUES ${values}
        ON CONFLICT (bbl, major_category) DO UPDATE
@@ -231,7 +231,7 @@ try {
     );
   }
   await client.query(
-    `INSERT INTO aptscore.dataset_versions (dataset, source_url, row_count, loaded_at, data_as_of)
+    `INSERT INTO aptright.dataset_versions (dataset, source_url, row_count, loaded_at, data_as_of)
      VALUES ('hpd_complaints', $1, $2, now(), $3::date)
      ON CONFLICT (dataset) DO UPDATE SET source_url = EXCLUDED.source_url,
        row_count = EXCLUDED.row_count, loaded_at = EXCLUDED.loaded_at,
@@ -251,10 +251,10 @@ try {
 try { unlinkSync(CHECKPOINT); } catch { /* never existed, or already gone */ }
 
 console.log('  loaded. refreshing rollups...');
-await pool.query('SELECT aptscore.refresh_complaints_and_evictions()');
+await pool.query('SELECT aptright.refresh_complaints_and_evictions()');
 const { rows: [c] } = await pool.query(
   `SELECT count(*) FILTER (WHERE complaints_3yr > 0) AS buildings,
           sum(complaints_3yr) AS total, sum(complaints_open) AS open
-     FROM aptscore.building_metrics`);
+     FROM aptright.building_metrics`);
 console.log(`  ${Number(c.buildings).toLocaleString()} buildings, ${Number(c.total).toLocaleString()} complaints, ${Number(c.open).toLocaleString()} still open`);
 await pool.end();

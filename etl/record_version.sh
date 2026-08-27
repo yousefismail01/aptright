@@ -31,7 +31,7 @@ except Exception:
     print("")' 2>/dev/null || echo "")"
 
 "${PSQL[@]}" -c "
-  INSERT INTO aptscore.dataset_versions (dataset, source_url, row_count, loaded_at, data_as_of)
+  INSERT INTO aptright.dataset_versions (dataset, source_url, row_count, loaded_at, data_as_of)
   VALUES ('${NAME}', '${URL}', ${ROWS}, now(), $( [ -n "$AS_OF" ] && echo "'${AS_OF}'" || echo NULL ))
   ON CONFLICT (dataset) DO UPDATE
     SET source_url = EXCLUDED.source_url,

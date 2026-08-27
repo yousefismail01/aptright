@@ -43,7 +43,7 @@ export async function GET(req: Request): Promise<Response> {
   try {
     const rows = await query<{ bbl: string; weighted_load: string | null; address: string | null }>(
       `SELECT bbl, weighted_load, address
-         FROM aptscore.building_metrics
+         FROM aptright.building_metrics
         WHERE bbl = ANY($1::char(10)[])`,
       [bbls],
     );

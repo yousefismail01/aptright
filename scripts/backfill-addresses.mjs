@@ -41,8 +41,8 @@ function tidy(house, street) {
 // One violation per addressless building is enough to name it.
 const { rows: targets } = await pool.query(`
   SELECT DISTINCT ON (m.bbl) m.bbl, v.violationid
-    FROM aptscore.building_metrics m
-    JOIN aptscore.violation_scored v ON v.bbl = m.bbl
+    FROM aptright.building_metrics m
+    JOIN aptright.violation_scored v ON v.bbl = m.bbl
    WHERE m.address IS NULL OR m.address = ''
    ORDER BY m.bbl, v.issued_date DESC NULLS LAST`);
 
@@ -90,7 +90,7 @@ for (let i = 0; i < found.length; i += 500) {
   const chunk = found.slice(i, i + 500);
   const values = chunk.map((_, j) => `($${j * 2 + 1},$${j * 2 + 2})`).join(',');
   const res = await pool.query(
-    `UPDATE aptscore.building_metrics m
+    `UPDATE aptright.building_metrics m
         SET address = v.address
        FROM (VALUES ${values}) AS v(bbl, address)
       WHERE m.bbl = v.bbl AND (m.address IS NULL OR m.address = '')`,
@@ -100,7 +100,7 @@ for (let i = 0; i < found.length; i += 500) {
 }
 
 const { rows: [left] } = await pool.query(
-  `SELECT count(*)::int AS n FROM aptscore.building_metrics
+  `SELECT count(*)::int AS n FROM aptright.building_metrics
     WHERE address IS NULL OR address = ''`);
 console.log(`  wrote ${written} addresses. ${left.n} still without one `
   + '(no violation on file to ask about).');

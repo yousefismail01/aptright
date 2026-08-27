@@ -48,8 +48,8 @@ const PANEL_SQL = `
 WITH params AS (
   SELECT
     $3::numeric AS half_life,
-    (SELECT value FROM aptscore.scoring_scalar WHERE key = 'lookbackYears') AS lookback,
-    (SELECT value FROM aptscore.scoring_scalar WHERE key = 'minUnitsForNormalization') AS min_units
+    (SELECT value FROM aptright.scoring_scalar WHERE key = 'lookbackYears') AS lookback,
+    (SELECT value FROM aptright.scoring_scalar WHERE key = 'minUnitsForNormalization') AS min_units
 ),
 asof AS (
   SELECT v.bbl, v.category, v.violation_class, v.issued_date,
@@ -59,22 +59,22 @@ asof AS (
       WHEN v.deadline IS NOT NULL AND v.closed_on > v.deadline THEN 'closedLate'
       ELSE 'closedOnTime'
     END AS st
-  FROM aptscore.violation_scored v, params p
+  FROM aptright.violation_scored v, params p
   WHERE v.issued_date IS NOT NULL
     AND v.issued_date < $1::date
     AND v.issued_date >= $1::date - (p.lookback || ' years')::interval
 ),
 w AS (
   SELECT a.bbl, a.st,
-         SUM(COALESCE(cw.weight, (SELECT weight FROM aptscore.scoring_category_weight
+         SUM(COALESCE(cw.weight, (SELECT weight FROM aptright.scoring_category_weight
                                    WHERE category = 'other'))
              * COALESCE(cm.mult, 1)
              * power(0.5, (($1::date - a.issued_date)::numeric / 365.2425) / p.half_life)
             ) AS wsum,
          COUNT(*) FILTER (WHERE a.st = 'open' AND a.violation_class IN ('B','C')) AS open_haz
   FROM asof a
-  LEFT JOIN aptscore.scoring_category_weight cw ON cw.category = a.category
-  LEFT JOIN aptscore.scoring_class_mult      cm ON cm.violation_class = a.violation_class
+  LEFT JOIN aptright.scoring_category_weight cw ON cw.category = a.category
+  LEFT JOIN aptright.scoring_class_mult      cm ON cm.violation_class = a.violation_class
   CROSS JOIN params p
   GROUP BY a.bbl, a.st, p.half_life
 ),
@@ -87,7 +87,7 @@ rolled AS (
   FROM w GROUP BY bbl
 ),
 outcomes AS (
-  SELECT DISTINCT bbl FROM aptscore.violation_scored
+  SELECT DISTINCT bbl FROM aptright.violation_scored
   WHERE issued_date >= $1::date
     AND issued_date <  $1::date + ($2 || ' days')::interval
     AND violation_class IN ('B','C')
@@ -100,7 +100,7 @@ SELECT
   COALESCE(r.open_haz, 0)::float8 AS open_haz,
   (o.bbl IS NOT NULL)::int        AS label,
   (r.bbl IS NOT NULL)::int        AS had_history
-FROM aptscore.building_metrics bm
+FROM aptright.building_metrics bm
 LEFT JOIN rolled   r ON r.bbl = bm.bbl
 LEFT JOIN outcomes o ON o.bbl = bm.bbl
 CROSS JOIN params p

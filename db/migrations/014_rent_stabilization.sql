@@ -18,7 +18,7 @@
 -- on its own rent history. Every surface must point to Ask HCR for the
 -- authoritative per-apartment answer, and must never state that an apartment
 -- is stabilized.
-CREATE TABLE IF NOT EXISTS aptscore.rent_stabilization (
+CREATE TABLE IF NOT EXISTS aptright.rent_stabilization (
   bbl              char(10) PRIMARY KEY,
   -- year -> unit count, as printed on that year's tax bill.
   counts           jsonb NOT NULL DEFAULT '{}'::jsonb,

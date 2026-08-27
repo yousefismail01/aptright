@@ -20,8 +20,8 @@ export async function landlordPortfolio(bbl: string): Promise<LandlordPortfolio 
     violations_per_unit_per_year: string | null;
   }>(
     `SELECT p.*
-       FROM aptscore.landlord_portfolios p
-       JOIN aptscore.building_metrics bm ON bm.portfolio_id = p.id
+       FROM aptright.landlord_portfolios p
+       JOIN aptright.building_metrics bm ON bm.portfolio_id = p.id
       WHERE bm.bbl = $1 AND p.building_count > 1`,
     [bbl],
   );
@@ -36,7 +36,7 @@ export async function landlordPortfolio(bbl: string): Promise<LandlordPortfolio 
     `SELECT bbl, address,
             (open_violations_b + open_violations_c) AS open_hazardous,
             unit_count_effective AS unit_count_res, worse_than_pct_nta
-       FROM aptscore.building_metrics
+       FROM aptright.building_metrics
       WHERE portfolio_id = $1 AND bbl <> $2
       ORDER BY weighted_load DESC NULLS LAST
       LIMIT 5`,

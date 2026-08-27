@@ -30,31 +30,31 @@ const client = await pool.connect();
 try {
   await client.query('BEGIN');
 
-  await client.query('TRUNCATE aptscore.scoring_category_weight');
+  await client.query('TRUNCATE aptright.scoring_category_weight');
   for (const [category, weight] of Object.entries(SCORING_CONFIG.base)) {
     await client.query(
-      'INSERT INTO aptscore.scoring_category_weight (category, weight) VALUES ($1, $2)',
+      'INSERT INTO aptright.scoring_category_weight (category, weight) VALUES ($1, $2)',
       [category, weight],
     );
   }
 
-  await client.query('TRUNCATE aptscore.scoring_class_mult');
+  await client.query('TRUNCATE aptright.scoring_class_mult');
   for (const [cls, mult] of Object.entries(SCORING_CONFIG.classMult)) {
     await client.query(
-      'INSERT INTO aptscore.scoring_class_mult (violation_class, mult) VALUES ($1, $2)',
+      'INSERT INTO aptright.scoring_class_mult (violation_class, mult) VALUES ($1, $2)',
       [cls, mult],
     );
   }
 
-  await client.query('TRUNCATE aptscore.scoring_status_mult');
+  await client.query('TRUNCATE aptright.scoring_status_mult');
   for (const [outcome, mult] of Object.entries(SCORING_CONFIG.statusMult)) {
     await client.query(
-      'INSERT INTO aptscore.scoring_status_mult (outcome, mult) VALUES ($1, $2)',
+      'INSERT INTO aptright.scoring_status_mult (outcome, mult) VALUES ($1, $2)',
       [outcome, mult],
     );
   }
 
-  await client.query('TRUNCATE aptscore.scoring_scalar');
+  await client.query('TRUNCATE aptright.scoring_scalar');
   for (const [key, value] of Object.entries({
     recencyHalfLifeYears: SCORING_CONFIG.recencyHalfLifeYears,
     lookbackYears: SCORING_CONFIG.lookbackYears,
@@ -63,7 +63,7 @@ try {
     cureRateMinN: SCORING_CONFIG.cureRateMinN,
   })) {
     await client.query(
-      'INSERT INTO aptscore.scoring_scalar (key, value) VALUES ($1, $2)',
+      'INSERT INTO aptright.scoring_scalar (key, value) VALUES ($1, $2)',
       [key, value],
     );
   }

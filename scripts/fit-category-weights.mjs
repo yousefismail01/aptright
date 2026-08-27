@@ -51,15 +51,15 @@ const pool = new pg.Pool({
 });
 
 const { rows: catRows } = await pool.query(
-  `SELECT category, weight FROM aptscore.scoring_category_weight ORDER BY category`);
+  `SELECT category, weight FROM aptright.scoring_category_weight ORDER BY category`);
 const CATS = catRows.map((r) => r.category);
 const CURRENT = Object.fromEntries(catRows.map((r) => [r.category, Number(r.weight)]));
 
 /** Per building, per category: everything except the category weight itself. */
 const SQL = `
 WITH params AS (
-  SELECT (SELECT value FROM aptscore.scoring_scalar WHERE key = 'lookbackYears') AS lookback,
-         (SELECT value FROM aptscore.scoring_scalar WHERE key = 'minUnitsForNormalization') AS min_units
+  SELECT (SELECT value FROM aptright.scoring_scalar WHERE key = 'lookbackYears') AS lookback,
+         (SELECT value FROM aptright.scoring_scalar WHERE key = 'minUnitsForNormalization') AS min_units
 ),
 asof AS (
   SELECT v.bbl, v.category, v.violation_class, v.issued_date,
@@ -69,7 +69,7 @@ asof AS (
       WHEN v.deadline IS NOT NULL AND v.closed_on > v.deadline THEN 'closedLate'
       ELSE 'closedOnTime'
     END AS st
-  FROM aptscore.violation_scored v, params p
+  FROM aptright.violation_scored v, params p
   WHERE v.issued_date IS NOT NULL
     AND v.issued_date < $1::date
     AND v.issued_date >= $1::date - (p.lookback || ' years')::interval
@@ -81,11 +81,11 @@ x AS (
              * CASE a.st WHEN 'open' THEN $4::numeric WHEN 'closedLate' THEN $5::numeric
                          ELSE 0 END) AS xv
   FROM asof a
-  LEFT JOIN aptscore.scoring_class_mult cm ON cm.violation_class = a.violation_class
+  LEFT JOIN aptright.scoring_class_mult cm ON cm.violation_class = a.violation_class
   GROUP BY a.bbl, a.category
 ),
 outcomes AS (
-  SELECT DISTINCT bbl FROM aptscore.violation_scored
+  SELECT DISTINCT bbl FROM aptright.violation_scored
   WHERE issued_date >= $1::date AND issued_date < $1::date + ($2 || ' days')::interval
     AND violation_class IN ('B','C')
 )
@@ -93,7 +93,7 @@ SELECT bm.bbl,
        GREATEST(bm.unit_count_effective, p.min_units)::float8 AS units,
        (o.bbl IS NOT NULL)::int AS label,
        x.category, x.xv::float8
-FROM aptscore.building_metrics bm
+FROM aptright.building_metrics bm
 JOIN x ON x.bbl = bm.bbl
 LEFT JOIN outcomes o ON o.bbl = bm.bbl
 CROSS JOIN params p

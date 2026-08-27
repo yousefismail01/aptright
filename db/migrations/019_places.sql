@@ -9,7 +9,7 @@
 --
 -- One generic table rather than four, because they differ only by label and the
 -- query is identical: a bounding box, then haversine, then nearest few.
-CREATE TABLE IF NOT EXISTS aptscore.places (
+CREATE TABLE IF NOT EXISTS aptright.places (
   id       text PRIMARY KEY,    -- prefixed by source, so reloads are stable
   category text NOT NULL,       -- school | college | museum | library
   name     text NOT NULL,
@@ -18,5 +18,5 @@ CREATE TABLE IF NOT EXISTS aptscore.places (
   lat      double precision NOT NULL,
   lon      double precision NOT NULL
 );
-CREATE INDEX IF NOT EXISTS places_latlon_idx ON aptscore.places (lat, lon);
-CREATE INDEX IF NOT EXISTS places_category_idx ON aptscore.places (category);
+CREATE INDEX IF NOT EXISTS places_latlon_idx ON aptright.places (lat, lon);
+CREATE INDEX IF NOT EXISTS places_category_idx ON aptright.places (category);

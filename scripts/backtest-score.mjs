@@ -62,9 +62,9 @@ const pool = new pg.Pool({
 const COHORT_SQL = `
 WITH params AS (
   SELECT
-    (SELECT value FROM aptscore.scoring_scalar WHERE key = 'recencyHalfLifeYears') AS half_life,
-    (SELECT value FROM aptscore.scoring_scalar WHERE key = 'lookbackYears')        AS lookback,
-    (SELECT value FROM aptscore.scoring_scalar WHERE key = 'minUnitsForNormalization') AS min_units
+    (SELECT value FROM aptright.scoring_scalar WHERE key = 'recencyHalfLifeYears') AS half_life,
+    (SELECT value FROM aptright.scoring_scalar WHERE key = 'lookbackYears')        AS lookback,
+    (SELECT value FROM aptright.scoring_scalar WHERE key = 'minUnitsForNormalization') AS min_units
 ),
 -- Status as it stood on the cohort date, not as it stands now.
 asof AS (
@@ -79,7 +79,7 @@ asof AS (
       WHEN v.deadline IS NOT NULL AND v.closed_on > v.deadline THEN 'closedLate'
       ELSE 'closedOnTime'
     END AS outcome_asof
-  FROM aptscore.violation_scored v, params p
+  FROM aptright.violation_scored v, params p
   WHERE v.issued_date IS NOT NULL
     AND v.issued_date < $1::date
     AND v.issued_date >= $1::date - (p.lookback || ' years')::interval
@@ -87,7 +87,7 @@ asof AS (
 loads AS (
   SELECT a.bbl,
          SUM(
-           COALESCE(cw.weight, (SELECT weight FROM aptscore.scoring_category_weight
+           COALESCE(cw.weight, (SELECT weight FROM aptright.scoring_category_weight
                                  WHERE category = 'other'))
            * COALESCE(cm.mult, 1)
            * power(0.5, (($1::date - a.issued_date)::numeric / 365.2425) / p.half_life)
@@ -100,9 +100,9 @@ loads AS (
   -- CROSS JOIN last, not a comma before the LEFT JOINs: a comma join binds
   -- looser than an explicit one, so the ON clauses could not see the alias.
   FROM asof a
-  LEFT JOIN aptscore.scoring_category_weight cw ON cw.category = a.category
-  LEFT JOIN aptscore.scoring_class_mult      cm ON cm.violation_class = a.violation_class
-  LEFT JOIN aptscore.scoring_status_mult     sm ON sm.outcome = a.outcome_asof
+  LEFT JOIN aptright.scoring_category_weight cw ON cw.category = a.category
+  LEFT JOIN aptright.scoring_class_mult      cm ON cm.violation_class = a.violation_class
+  LEFT JOIN aptright.scoring_status_mult     sm ON sm.outcome = a.outcome_asof
   CROSS JOIN params p
   GROUP BY a.bbl, p.half_life
 ),
@@ -110,7 +110,7 @@ loads AS (
 -- renter is being warned about.
 outcomes AS (
   SELECT DISTINCT bbl
-  FROM aptscore.violation_scored
+  FROM aptright.violation_scored
   WHERE issued_date >= $1::date
     AND issued_date <  $1::date + ($2 || ' days')::interval
     AND violation_class IN ('B', 'C')
@@ -131,7 +131,7 @@ panel AS (
       / GREATEST(bm.unit_count_effective, p.min_units) AS viol_per_unit,
     (o.bbl IS NOT NULL)::int                            AS label,
     (l.bbl IS NOT NULL)::int                            AS had_history
-  FROM aptscore.building_metrics bm
+  FROM aptright.building_metrics bm
   LEFT JOIN loads    l ON l.bbl = bm.bbl
   LEFT JOIN outcomes o ON o.bbl = bm.bbl
   CROSS JOIN params p

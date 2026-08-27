@@ -24,7 +24,7 @@
 -- would silently skip rows whenever the city publishes late or our job runs
 -- early -- the classic incremental-sync data-loss bug.
 -- ---------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS aptscore.sync_state (
+CREATE TABLE IF NOT EXISTS aptright.sync_state (
   dataset       text        PRIMARY KEY,
   watermark     timestamptz NOT NULL,
   last_run_at   timestamptz NOT NULL DEFAULT now(),
@@ -42,10 +42,10 @@ CREATE TABLE IF NOT EXISTS aptscore.sync_state (
 -- easier to read. Both apply the same rules in the same priority order, so
 -- they cannot disagree about what a description means.
 -- ---------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION aptscore.classify_violation(p_description text)
+CREATE OR REPLACE FUNCTION aptright.classify_violation(p_description text)
 RETURNS text AS $$
   SELECT r.category
-  FROM aptscore.violation_category_rules r
+  FROM aptright.violation_category_rules r
   WHERE p_description ~* r.pattern
   ORDER BY r.priority
   LIMIT 1;
@@ -64,7 +64,7 @@ $$ LANGUAGE sql STABLE;
 -- not carry (see 005). The logic and its rationale live in 003's header; if
 -- you change one, change both.
 -- ---------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION aptscore.upsert_violations(p_rows jsonb)
+CREATE OR REPLACE FUNCTION aptright.upsert_violations(p_rows jsonb)
 RETURNS TABLE (affected_bbl char(10)) AS $$
   WITH incoming AS (
     SELECT
@@ -90,7 +90,7 @@ RETURNS TABLE (affected_bbl char(10)) AS $$
   shaped AS (
     SELECT
       i.*,
-      aptscore.classify_violation(i.description) AS cat,
+      aptright.classify_violation(i.description) AS cat,
       CASE
         WHEN i.violationstatus ILIKE 'open' THEN 'open'
         WHEN i.status ILIKE '%DISMISS%' THEN 'dismissed'
@@ -107,7 +107,7 @@ RETURNS TABLE (affected_bbl char(10)) AS $$
     FROM incoming i
   ),
   upserted AS (
-    INSERT INTO aptscore.violation_scored (
+    INSERT INTO aptright.violation_scored (
       violationid, buildingid, bbl, bin, violation_class, category,
       category_matched, outcome, status, description, issued_date,
       deadline, closed_on, apartment, rentimpairing, nta)

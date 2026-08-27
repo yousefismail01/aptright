@@ -17,34 +17,34 @@
 -- building_metrics even where the raw tables have been dropped, so those rows
 -- stay listed -- counted by the buildings we actually have values for, rather
 -- than by a raw row count we can no longer substantiate.
-CREATE OR REPLACE FUNCTION aptscore.reconcile_dataset_versions()
+CREATE OR REPLACE FUNCTION aptright.reconcile_dataset_versions()
 RETURNS TABLE (dataset text, row_count bigint) AS $$
 BEGIN
   -- The OUT parameters shadow the table's own columns, so every reference to
   -- them below is qualified.
-  UPDATE aptscore.dataset_versions d
+  UPDATE aptright.dataset_versions d
      SET row_count = c.n
     FROM (
       SELECT 'hpd_violations'::text AS ds,
-             (SELECT count(*) FROM aptscore.violation_scored) AS n
+             (SELECT count(*) FROM aptright.violation_scored) AS n
       UNION ALL
       SELECT 'pluto_latest',
-             (SELECT count(*) FROM aptscore.pluto)
+             (SELECT count(*) FROM aptright.pluto)
       UNION ALL
       SELECT 'hpd_registrations',
-             (SELECT count(*) FROM aptscore.building_metrics
+             (SELECT count(*) FROM aptright.building_metrics
                WHERE registration_id IS NOT NULL)
       UNION ALL
       SELECT 'hpd_contacts',
-             (SELECT count(*) FROM aptscore.building_metrics
+             (SELECT count(*) FROM aptright.building_metrics
                WHERE head_officer_name IS NOT NULL OR managing_agent_name IS NOT NULL)
     ) c
    WHERE d.dataset = c.ds;
 
   -- Never advertise a dataset this deployment holds nothing from.
-  DELETE FROM aptscore.dataset_versions d WHERE d.row_count = 0;
+  DELETE FROM aptright.dataset_versions d WHERE d.row_count = 0;
 
   RETURN QUERY
-    SELECT d.dataset, d.row_count FROM aptscore.dataset_versions d ORDER BY d.dataset;
+    SELECT d.dataset, d.row_count FROM aptright.dataset_versions d ORDER BY d.dataset;
 END;
 $$ LANGUAGE plpgsql;

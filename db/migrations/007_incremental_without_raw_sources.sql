@@ -15,7 +15,7 @@
 -- wholesale by `make etl-refresh` -- so preserving what we already know is
 -- correct between full rebuilds, and far better than dropping an owner's name
 -- from the report every time one of their violations changes status.
-CREATE OR REPLACE FUNCTION aptscore.refresh_building_metrics(
+CREATE OR REPLACE FUNCTION aptright.refresh_building_metrics(
   p_bbls  text[] DEFAULT NULL,
   p_as_of date   DEFAULT CURRENT_DATE
 ) RETURNS bigint AS $$
@@ -28,13 +28,13 @@ BEGIN
   CREATE TEMP TABLE prior_reg ON COMMIT DROP AS
   SELECT bbl, registration_id, registration_expiry,
          head_officer_name, managing_agent_name, address
-  FROM aptscore.building_metrics
+  FROM aptright.building_metrics
   WHERE p_bbls IS NULL OR bbl = ANY(p_bbls);
 
   IF p_bbls IS NULL THEN
-    TRUNCATE aptscore.building_metrics;
+    TRUNCATE aptright.building_metrics;
   ELSE
-    DELETE FROM aptscore.building_metrics WHERE bbl = ANY(p_bbls);
+    DELETE FROM aptright.building_metrics WHERE bbl = ANY(p_bbls);
   END IF;
 
   IF has_raw THEN
@@ -88,17 +88,17 @@ BEGIN
                          AND outcome <> 'dismissed')::int             AS cure_n,
       COUNT(*) FILTER (WHERE deadline IS NOT NULL AND deadline < p_as_of
                          AND outcome = 'closedOnTime')::int           AS cured
-    FROM aptscore.violation_scored
+    FROM aptright.violation_scored
     WHERE p_bbls IS NULL OR bbl = ANY(p_bbls)
     GROUP BY bbl
   ),
   candidates AS (
     SELECT bbl FROM v_agg
     UNION
-    SELECT bbl FROM aptscore.pluto
+    SELECT bbl FROM aptright.pluto
      WHERE bbl IS NOT NULL AND (p_bbls IS NULL OR bbl = ANY(p_bbls))
   )
-  INSERT INTO aptscore.building_metrics (
+  INSERT INTO aptright.building_metrics (
     bbl, bin, in_pluto, in_hpd_registration, building_count_on_lot,
     last_refreshed_at, nta,
     unit_count_res, unit_count_total, year_built, building_class, num_floors,
@@ -124,7 +124,7 @@ BEGIN
     rc.head_officer_name, rc.managing_agent_name, rc.address
   FROM candidates b
   LEFT JOIN v_agg          v  ON v.bbl  = b.bbl
-  LEFT JOIN aptscore.pluto p  ON p.bbl  = b.bbl
+  LEFT JOIN aptright.pluto p  ON p.bbl  = b.bbl
   LEFT JOIN reg_src        rc ON rc.bbl = b.bbl
   -- Keep only lots a renter could plausibly ask about; see 003.
   WHERE COALESCE(v.total_3yr, 0) > 0

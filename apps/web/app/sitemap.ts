@@ -48,7 +48,7 @@ const QUALIFIES = `unit_count_effective >= 3
 export async function sitemapBuildingCount(): Promise<number> {
   try {
     const [row] = await query<{ n: string }>(
-      `SELECT count(*)::text AS n FROM aptscore.building_metrics WHERE ${QUALIFIES}`);
+      `SELECT count(*)::text AS n FROM aptright.building_metrics WHERE ${QUALIFIES}`);
     return Number(row?.n ?? 0);
   } catch {
     return 0;
@@ -85,7 +85,7 @@ export default async function sitemap(
   try {
     buildings = await query<{ bbl: string; last_refreshed_at: Date | null }>(
       `SELECT bbl, last_refreshed_at
-         FROM aptscore.building_metrics
+         FROM aptright.building_metrics
         WHERE ${QUALIFIES}
         ORDER BY open_violations_b + open_violations_c DESC, bbl
         LIMIT $1 OFFSET $2`,

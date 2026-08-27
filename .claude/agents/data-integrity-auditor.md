@@ -32,7 +32,7 @@ Run each. Report the number, and whether it is plausible.
 is normal — PLUTO does not geocode every lot — thousands is a regression.
 
 ```sql
-SELECT count(*) FROM aptscore.building_metrics
+SELECT count(*) FROM aptright.building_metrics
  WHERE weighted_load IS NOT NULL AND (lat IS NULL OR lon IS NULL);
 ```
 
@@ -40,7 +40,7 @@ SELECT count(*) FROM aptscore.building_metrics
 it silently changes every per-unit figure.
 
 ```sql
-SELECT count(*) FROM aptscore.building_metrics
+SELECT count(*) FROM aptright.building_metrics
  WHERE weighted_load IS NOT NULL AND unit_count_effective IS NULL;
 ```
 
@@ -51,7 +51,7 @@ was skipped if these diverge — a stale "heavier than 96%" beside a fresh score
 WITH r AS (
   SELECT bbl, nta, worse_than_pct_nta AS stored,
          ROUND(100 * PERCENT_RANK() OVER (PARTITION BY nta ORDER BY weighted_load)) AS actual
-  FROM aptscore.building_metrics
+  FROM aptright.building_metrics
   WHERE nta IS NOT NULL AND weighted_load IS NOT NULL AND unit_count_effective >= 3)
 SELECT count(*) FROM r WHERE stored IS NOT NULL AND abs(stored - actual) > 1;
 ```
@@ -62,7 +62,7 @@ itself have stopped running.
 ```sql
 SELECT dataset, loaded_at::date, data_as_of,
        round(EXTRACT(EPOCH FROM (now() - loaded_at))/3600) AS hours_since
-FROM aptscore.dataset_versions ORDER BY hours_since DESC;
+FROM aptright.dataset_versions ORDER BY hours_since DESC;
 ```
 
 **5. A table feeding a report with no `dataset_versions` row.** Absence has to
@@ -75,8 +75,8 @@ ones, so map the three that differ or this cries wolf every run:
 
 ```sql
 SELECT relname, n_live_tup FROM pg_stat_user_tables
- WHERE schemaname='aptscore' AND n_live_tup > 10000
-   AND relname NOT IN (SELECT dataset FROM aptscore.dataset_versions)
+ WHERE schemaname='aptright' AND n_live_tup > 10000
+   AND relname NOT IN (SELECT dataset FROM aptright.dataset_versions)
    AND relname NOT IN ('violation_scored','pluto','building_complaints');
 ```
 
@@ -102,8 +102,8 @@ both relatively and absolutely, so a FAIL is a real divergence. If it fails,
 ownership sync allows a year's grace; far beyond that means it stopped running.
 
 ```sql
-SELECT count(*) FROM aptscore.building_metrics WHERE head_officer_name IS NOT NULL;
-SELECT row_count, loaded_at::date FROM aptscore.dataset_versions
+SELECT count(*) FROM aptright.building_metrics WHERE head_officer_name IS NOT NULL;
+SELECT row_count, loaded_at::date FROM aptright.dataset_versions
  WHERE dataset='hpd_registrations';
 ```
 
@@ -112,7 +112,7 @@ Postgres, and storage is billed.
 
 ```sql
 SELECT relname, n_live_tup, n_dead_tup, last_autovacuum::date
-FROM pg_stat_user_tables WHERE schemaname='aptscore' AND n_live_tup > 100000
+FROM pg_stat_user_tables WHERE schemaname='aptright' AND n_live_tup > 100000
 ORDER BY n_dead_tup DESC;
 ```
 

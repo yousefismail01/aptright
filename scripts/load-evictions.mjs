@@ -61,20 +61,20 @@ console.log(`\n  ${rows.length.toLocaleString()} residential evictions`);
 const client = await pool.connect();
 try {
   await client.query('BEGIN');
-  await client.query('TRUNCATE aptscore.evictions');
+  await client.query('TRUNCATE aptright.evictions');
   for (let i = 0; i < rows.length; i += 1000) {
     const chunk = rows.slice(i, i + 1000);
     const values = chunk.map((_, j) =>
       `($${j * 5 + 1},$${j * 5 + 2},$${j * 5 + 3},$${j * 5 + 4},$${j * 5 + 5})`).join(',');
     await client.query(
-      `INSERT INTO aptscore.evictions (id, bbl, executed_date, apartment, borough)
+      `INSERT INTO aptright.evictions (id, bbl, executed_date, apartment, borough)
        VALUES ${values} ON CONFLICT (id) DO NOTHING`,
       chunk.flat(),
     );
   }
   await client.query(
-    `INSERT INTO aptscore.dataset_versions (dataset, source_url, row_count, loaded_at, data_as_of)
-     VALUES ('evictions', $1, $2, now(), (SELECT max(executed_date) FROM aptscore.evictions))
+    `INSERT INTO aptright.dataset_versions (dataset, source_url, row_count, loaded_at, data_as_of)
+     VALUES ('evictions', $1, $2, now(), (SELECT max(executed_date) FROM aptright.evictions))
      ON CONFLICT (dataset) DO UPDATE SET source_url = EXCLUDED.source_url,
        row_count = EXCLUDED.row_count, loaded_at = EXCLUDED.loaded_at,
        data_as_of = EXCLUDED.data_as_of`,
@@ -89,10 +89,10 @@ try {
 }
 
 console.log('  loaded. refreshing rollups...');
-await pool.query('SELECT aptscore.refresh_complaints_and_evictions()');
+await pool.query('SELECT aptright.refresh_complaints_and_evictions()');
 const { rows: [check] } = await pool.query(
   `SELECT count(*) FILTER (WHERE evictions_total > 0) AS buildings,
           sum(evictions_total) AS total
-     FROM aptscore.building_metrics`);
+     FROM aptright.building_metrics`);
 console.log(`  ${Number(check.buildings).toLocaleString()} buildings carry ${Number(check.total).toLocaleString()} evictions`);
 await pool.end();

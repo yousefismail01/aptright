@@ -31,7 +31,7 @@ export async function rentStabilization(
   }>(
     `SELECT counts, latest_year, latest_units, earliest_year, earliest_units,
             peak_units, latest_source_url, j51, a421
-       FROM aptscore.rent_stabilization WHERE bbl = $1`,
+       FROM aptright.rent_stabilization WHERE bbl = $1`,
     [bbl],
   );
 

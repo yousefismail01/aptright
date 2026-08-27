@@ -11,5 +11,5 @@
 -- Sourced from HPD registrations, which name a house number and street per BBL.
 -- Like the owner fields, it is carried forward on incremental refreshes, since
 -- a hosted database does not keep the raw registration table.
-ALTER TABLE aptscore.building_metrics
+ALTER TABLE aptright.building_metrics
   ADD COLUMN IF NOT EXISTS address text;

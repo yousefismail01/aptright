@@ -33,13 +33,13 @@ etl-load: ## Load downloaded CSVs into Postgres
 
 etl-refresh: ## Rebuild derived tables and print the coverage report
 	node scripts/sync-scoring-weights.mjs
-	$(PSQL) -c "SELECT * FROM aptscore.refresh_all();"
-	$(PSQL) -c "SELECT aptscore.prune_violations(11);"
-	$(PSQL) -c "SELECT aptscore.refresh_effective_units();"
-	$(PSQL) -c "SELECT aptscore.refresh_weighted_load();"
-	$(PSQL) -c "SELECT aptscore.refresh_percentiles();"
-	$(PSQL) -c "SELECT aptscore.refresh_portfolios();"
-	$(PSQL) -c "SELECT * FROM aptscore.reconcile_dataset_versions();"
+	$(PSQL) -c "SELECT * FROM aptright.refresh_all();"
+	$(PSQL) -c "SELECT aptright.prune_violations(11);"
+	$(PSQL) -c "SELECT aptright.refresh_effective_units();"
+	$(PSQL) -c "SELECT aptright.refresh_weighted_load();"
+	$(PSQL) -c "SELECT aptright.refresh_percentiles();"
+	$(PSQL) -c "SELECT aptright.refresh_portfolios();"
+	$(PSQL) -c "SELECT * FROM aptright.reconcile_dataset_versions();"
 	node scripts/verify-scoring-parity.mjs
 
 etl-bootstrap: db-migrate etl-download etl-load etl-refresh ## Full cold start

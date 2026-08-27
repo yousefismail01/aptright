@@ -83,7 +83,7 @@ print(f'  {len(rows)} buildings')
 PY
 
 echo "[$(date +%H:%M:%S)] loading"
-"${PSQL[@]}" -c "TRUNCATE aptscore.rent_stabilization;"
-"${PSQL[@]}" -c "\copy aptscore.rent_stabilization (bbl, counts, latest_year, latest_units, earliest_year, earliest_units, peak_units, latest_source_url, j51, a421, units_2007, units_2017) FROM '$DATA_DIR/rentstab_load.csv' WITH (FORMAT csv, NULL '')"
-"${PSQL[@]}" -c "ANALYZE aptscore.rent_stabilization;"
-echo "[$(date +%H:%M:%S)] loaded $("${PSQL[@]}" -tAc 'SELECT count(*) FROM aptscore.rent_stabilization') buildings"
+"${PSQL[@]}" -c "TRUNCATE aptright.rent_stabilization;"
+"${PSQL[@]}" -c "\copy aptright.rent_stabilization (bbl, counts, latest_year, latest_units, earliest_year, earliest_units, peak_units, latest_source_url, j51, a421, units_2007, units_2017) FROM '$DATA_DIR/rentstab_load.csv' WITH (FORMAT csv, NULL '')"
+"${PSQL[@]}" -c "ANALYZE aptright.rent_stabilization;"
+echo "[$(date +%H:%M:%S)] loaded $("${PSQL[@]}" -tAc 'SELECT count(*) FROM aptright.rent_stabilization') buildings"

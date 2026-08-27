@@ -39,7 +39,7 @@ const cutoffIso = cutoff.toISOString().slice(0, 10);
 
 const { rows: sample } = await pool.query(
   `SELECT bbl, open_violations_a, open_violations_b, open_violations_c
-     FROM aptscore.building_metrics
+     FROM aptright.building_metrics
     WHERE total_violations_3yr > 0
     ORDER BY random() LIMIT $1`,
   [SAMPLE],
@@ -79,7 +79,7 @@ for (const b of sample) {
     $where: `bbl='${b.bbl}' AND novissueddate >= '${cutoffIso}'`,
   });
   const { rows: [{ n: ourTotal }] } = await pool.query(
-    `SELECT count(*)::int AS n FROM aptscore.violation_scored
+    `SELECT count(*)::int AS n FROM aptright.violation_scored
       WHERE bbl = $1 AND issued_date >= $2::date`,
     [b.bbl, cutoffIso],
   );

@@ -108,10 +108,10 @@ for (const t of SELECTED) {
   const cols = t.columns ?? '*';
   const file = `/tmp/aptright-${t.name}.csv`;
   const rows = Number(psql(SOURCE,
-    `SELECT count(*) FROM aptscore.${t.name} WHERE ${t.where}`));
+    `SELECT count(*) FROM aptright.${t.name} WHERE ${t.where}`));
   if (rows === 0) throw new Error(`${t.name} exported zero rows; refusing to continue`);
 
-  psql(SOURCE, `\\copy (SELECT ${cols} FROM aptscore.${t.name} WHERE ${t.where}) `
+  psql(SOURCE, `\\copy (SELECT ${cols} FROM aptright.${t.name} WHERE ${t.where}) `
     + `TO '${file}' WITH (FORMAT csv)`);
   const bytes = statSync(file).size;
   totalBytes += bytes;
@@ -134,19 +134,19 @@ if (DRY) {
 // ---------------------------------------------------------------------------
 console.log('replacing tables on the target (reports degrade until this finishes)\n');
 for (const t of SELECTED) {
-  const before = Number(psql(TARGET, `SELECT count(*) FROM aptscore.${t.name}`));
+  const before = Number(psql(TARGET, `SELECT count(*) FROM aptright.${t.name}`));
   process.stdout.write(`  ${t.name.padEnd(22)} ${before.toLocaleString()} -> `);
 
-  psql(TARGET, `TRUNCATE aptscore.${t.name}`);
+  psql(TARGET, `TRUNCATE aptright.${t.name}`);
   const cols = t.columns ? ` (${t.columns})` : '';
-  psql(TARGET, `\\copy aptscore.${t.name}${cols} FROM '${t.file}' WITH (FORMAT csv)`);
+  psql(TARGET, `\\copy aptright.${t.name}${cols} FROM '${t.file}' WITH (FORMAT csv)`);
 
-  const after = Number(psql(TARGET, `SELECT count(*) FROM aptscore.${t.name}`));
+  const after = Number(psql(TARGET, `SELECT count(*) FROM aptright.${t.name}`));
   console.log(`${after.toLocaleString()}${after === t.rows ? '' : `  MISMATCH, expected ${t.rows}`}`);
 
   // Statistics go badly stale after a bulk load, and a stale plan on the
   // violations table once turned a 45 second refresh into fifty minutes.
-  psql(TARGET, `ANALYZE aptscore.${t.name}`);
+  psql(TARGET, `ANALYZE aptright.${t.name}`);
   unlinkSync(t.file);
 }
 
@@ -165,7 +165,7 @@ for (const fn of [
 ]) {
   process.stdout.write(`  ${fn.padEnd(38)}`);
   try {
-    psql(TARGET, `SELECT aptscore.${fn}`);
+    psql(TARGET, `SELECT aptright.${fn}`);
     console.log('ok');
   } catch (e) {
     console.log(`FAILED: ${String(e.message).split('\n')[0]}`);
@@ -173,9 +173,9 @@ for (const fn of [
 }
 
 const size = psql(TARGET, 'SELECT pg_size_pretty(pg_database_size(current_database()))');
-const buildings = psql(TARGET, 'SELECT count(*) FROM aptscore.building_metrics');
+const buildings = psql(TARGET, 'SELECT count(*) FROM aptright.building_metrics');
 const scored = psql(TARGET,
-  'SELECT count(*) FROM aptscore.building_metrics WHERE weighted_load IS NOT NULL');
+  'SELECT count(*) FROM aptright.building_metrics WHERE weighted_load IS NOT NULL');
 console.log(`\ndone. ${Number(buildings).toLocaleString()} buildings, `
   + `${Number(scored).toLocaleString()} scored. database is ${size}`);
 console.log('\nnext: set APTSCORE_BOROUGH_ID to empty in Vercel so the daily sync '

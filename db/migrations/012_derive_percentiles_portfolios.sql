@@ -12,7 +12,7 @@
 -- discounted the old rows and dividing by the full window would double-count
 -- that discount.
 -- ---------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION aptscore.refresh_weighted_load(p_as_of date DEFAULT CURRENT_DATE)
+CREATE OR REPLACE FUNCTION aptright.refresh_weighted_load(p_as_of date DEFAULT CURRENT_DATE)
 RETURNS bigint AS $$
 DECLARE
   n         bigint;
@@ -20,9 +20,9 @@ DECLARE
   lookback  numeric;
   min_units numeric;
 BEGIN
-  SELECT value INTO half_life FROM aptscore.scoring_scalar WHERE key = 'recencyHalfLifeYears';
-  SELECT value INTO lookback  FROM aptscore.scoring_scalar WHERE key = 'lookbackYears';
-  SELECT value INTO min_units FROM aptscore.scoring_scalar WHERE key = 'minUnitsForNormalization';
+  SELECT value INTO half_life FROM aptright.scoring_scalar WHERE key = 'recencyHalfLifeYears';
+  SELECT value INTO lookback  FROM aptright.scoring_scalar WHERE key = 'lookbackYears';
+  SELECT value INTO min_units FROM aptright.scoring_scalar WHERE key = 'minUnitsForNormalization';
 
   IF half_life IS NULL THEN
     RAISE EXCEPTION 'scoring weights not synced; run scripts/sync-scoring-weights.mjs';
@@ -32,7 +32,7 @@ BEGIN
     SELECT
       v.bbl,
       SUM(
-        COALESCE(cw.weight, (SELECT weight FROM aptscore.scoring_category_weight
+        COALESCE(cw.weight, (SELECT weight FROM aptright.scoring_category_weight
                               WHERE category = 'other'))
         * COALESCE(cm.mult, 1)
         -- date minus date yields an integer number of days in Postgres, not
@@ -40,21 +40,21 @@ BEGIN
         * power(0.5, ((p_as_of - v.issued_date)::numeric / 365.2425) / half_life)
         * COALESCE(sm.mult, 1)
       ) AS total_weight
-    FROM aptscore.violation_scored v
+    FROM aptright.violation_scored v
     -- LEFT JOIN with fallbacks, not INNER JOIN. An inner join silently DROPS
     -- any violation whose class, category or outcome is not in the weight
     -- tables, so a value the city adds later would quietly stop counting
     -- towards the score while everything appeared to work. HPD's Class I --
     -- 9.8% of the corpus -- was being dropped exactly this way. Mirrors the
     -- fallbacks in packages/scoring.
-    LEFT JOIN aptscore.scoring_category_weight cw ON cw.category = v.category
-    LEFT JOIN aptscore.scoring_class_mult      cm ON cm.violation_class = v.violation_class
-    LEFT JOIN aptscore.scoring_status_mult     sm ON sm.outcome = v.outcome
+    LEFT JOIN aptright.scoring_category_weight cw ON cw.category = v.category
+    LEFT JOIN aptright.scoring_class_mult      cm ON cm.violation_class = v.violation_class
+    LEFT JOIN aptright.scoring_status_mult     sm ON sm.outcome = v.outcome
     WHERE v.issued_date IS NOT NULL
       AND v.issued_date >= p_as_of - (lookback || ' years')::interval
     GROUP BY v.bbl
   )
-  UPDATE aptscore.building_metrics bm
+  UPDATE aptright.building_metrics bm
      -- power() returns double precision, so the sum is cast back to numeric
      -- before rounding; round(double, int) does not exist in Postgres.
      -- unit_count_effective, not unit_count_res: PLUTO's figure is wrong for
@@ -73,7 +73,7 @@ BEGIN
   -- A scoreable building with no violations in the window has a load of zero,
   -- not an unknown one -- otherwise the cleanest buildings would be excluded
   -- from the ranking they should top.
-  UPDATE aptscore.building_metrics
+  UPDATE aptright.building_metrics
      SET weighted_load = 0
    WHERE weighted_load IS NULL
      AND unit_count_effective IS NOT NULL AND unit_count_effective > 0;
@@ -93,7 +93,7 @@ $$ LANGUAGE plpgsql;
 -- neighbours: "worse than 80% of buildings here" from a sample of five is a
 -- statement the data cannot support.
 -- ---------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION aptscore.refresh_percentiles(p_min_sample int DEFAULT 30)
+CREATE OR REPLACE FUNCTION aptright.refresh_percentiles(p_min_sample int DEFAULT 30)
 RETURNS bigint AS $$
 DECLARE n bigint;
 BEGIN
@@ -105,12 +105,12 @@ BEGIN
       -- lightest record should read as worse than 0%, so rank strictly below.
       ROUND(100 * PERCENT_RANK() OVER (PARTITION BY nta ORDER BY weighted_load))::smallint AS pct,
       COUNT(*) OVER (PARTITION BY nta)::int AS sample
-    FROM aptscore.building_metrics
+    FROM aptright.building_metrics
     WHERE nta IS NOT NULL
       AND weighted_load IS NOT NULL
       AND unit_count_effective >= 3
   )
-  UPDATE aptscore.building_metrics bm
+  UPDATE aptright.building_metrics bm
      SET worse_than_pct_nta = CASE WHEN r.sample >= p_min_sample THEN r.pct END,
          nta_sample_size    = r.sample
     FROM ranked r
@@ -125,14 +125,14 @@ $$ LANGUAGE plpgsql;
 -- Landlord portfolios. See 011 for why this grouping is coarse and what the
 -- UI must therefore say about it.
 -- ---------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION aptscore.refresh_portfolios(p_as_of date DEFAULT CURRENT_DATE)
+CREATE OR REPLACE FUNCTION aptright.refresh_portfolios(p_as_of date DEFAULT CURRENT_DATE)
 RETURNS bigint AS $$
 DECLARE n bigint;
 BEGIN
-  UPDATE aptscore.building_metrics SET portfolio_id = NULL;
-  TRUNCATE aptscore.landlord_portfolios RESTART IDENTITY;
+  UPDATE aptright.building_metrics SET portfolio_id = NULL;
+  TRUNCATE aptright.landlord_portfolios RESTART IDENTITY;
 
-  INSERT INTO aptscore.landlord_portfolios (
+  INSERT INTO aptright.landlord_portfolios (
     head_officer_name, building_count, total_units, open_hazardous,
     cure_rate, cure_rate_n, violations_per_unit_per_year, worst_bbl
   )
@@ -149,13 +149,13 @@ BEGIN
     CASE WHEN SUM(bm.unit_count_res) > 0
          THEN ROUND(SUM(bm.total_violations_3yr)::numeric / SUM(bm.unit_count_res) / 3.0, 3) END,
     (ARRAY_AGG(bm.bbl ORDER BY bm.weighted_load DESC NULLS LAST))[1]
-  FROM aptscore.building_metrics bm
+  FROM aptright.building_metrics bm
   WHERE bm.head_officer_name IS NOT NULL
   GROUP BY bm.head_officer_name;
 
-  UPDATE aptscore.building_metrics bm
+  UPDATE aptright.building_metrics bm
      SET portfolio_id = p.id
-    FROM aptscore.landlord_portfolios p
+    FROM aptright.landlord_portfolios p
    WHERE p.head_officer_name = bm.head_officer_name;
 
   GET DIAGNOSTICS n = ROW_COUNT;

@@ -1,11 +1,11 @@
 -- 001_aptscore_schema.sql
 --
--- AptScore owns the `aptscore` schema. nycdb owns `public`.
+-- AptScore owns the `aptright` schema. nycdb owns `public`.
 -- This separation is deliberate: `nycdb --load` drops and recreates its tables,
 -- so anything we derive must live outside `public` or it gets destroyed on every
 -- ETL refresh.
 
-CREATE SCHEMA IF NOT EXISTS aptscore;
+CREATE SCHEMA IF NOT EXISTS aptright;
 
 -- ---------------------------------------------------------------------------
 -- dataset_versions: what raw data is currently loaded, and how stale it is.
@@ -13,7 +13,7 @@ CREATE SCHEMA IF NOT EXISTS aptscore;
 -- footer reads this directly. A dataset that is NOT loaded has NO row here --
 -- absence is meaningful and must render as "not loaded", never as zero.
 -- ---------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS aptscore.dataset_versions (
+CREATE TABLE IF NOT EXISTS aptright.dataset_versions (
   dataset       text        PRIMARY KEY,   -- 'hpd_violations', 'pluto_latest', ...
   source_url    text        NOT NULL,
   row_count     bigint      NOT NULL,
@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS aptscore.dataset_versions (
 -- violation rows and passes both to packages/scoring. This table carries the
 -- aggregates, the presence flags, and the provenance.
 -- ---------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS aptscore.building_metrics (
+CREATE TABLE IF NOT EXISTS aptright.building_metrics (
   bbl                  char(10)    PRIMARY KEY,
   bin                  char(7),
 
@@ -54,7 +54,7 @@ CREATE TABLE IF NOT EXISTS aptscore.building_metrics (
   -- NOTE: there is deliberately no per-row snapshot of dataset_versions here.
   -- An earlier revision stored one, and because the blob is identical for every
   -- building it cost 433MB to hold a single blob's worth of information --
-  -- 71% of this table. The report joins aptscore.dataset_versions instead.
+  -- 71% of this table. The report joins aptright.dataset_versions instead.
   last_refreshed_at    timestamptz NOT NULL DEFAULT now(),
 
   -- --- PLUTO ---------------------------------------------------------------
@@ -98,5 +98,5 @@ CREATE TABLE IF NOT EXISTS aptscore.building_metrics (
   managing_agent_name  text
 );
 
-CREATE INDEX IF NOT EXISTS building_metrics_nta_idx  ON aptscore.building_metrics (nta);
-CREATE INDEX IF NOT EXISTS building_metrics_bin_idx  ON aptscore.building_metrics (bin);
+CREATE INDEX IF NOT EXISTS building_metrics_nta_idx  ON aptright.building_metrics (nta);
+CREATE INDEX IF NOT EXISTS building_metrics_bin_idx  ON aptright.building_metrics (bin);

@@ -62,7 +62,7 @@ async function loadTransit() {
     });
   }
   const list = [...seen.values()];
-  await pool.query('TRUNCATE aptscore.transit_stops');
+  await pool.query('TRUNCATE aptright.transit_stops');
   for (let i = 0; i < list.length; i += 500) {
     const chunk = list.slice(i, i + 500);
     const vals = [];
@@ -73,7 +73,7 @@ async function loadTransit() {
       params.push(s.id, s.complex_id, s.stop_name, s.routes, s.entrance_type, s.lat, s.lon);
     });
     await pool.query(
-      `INSERT INTO aptscore.transit_stops
+      `INSERT INTO aptright.transit_stops
          (id, complex_id, stop_name, routes, entrance_type, lat, lon)
        VALUES ${vals.join(',')} ON CONFLICT (id) DO NOTHING`,
       params,
@@ -120,7 +120,7 @@ async function loadParks() {
       ...box,
     });
   }
-  await pool.query('TRUNCATE aptscore.parks');
+  await pool.query('TRUNCATE aptright.parks');
   for (let i = 0; i < list.length; i += 500) {
     const chunk = list.slice(i, i + 500);
     const vals = [];
@@ -131,7 +131,7 @@ async function loadParks() {
       params.push(p.id, p.name, p.acres, p.cls, p.minLat, p.maxLat, p.minLon, p.maxLon);
     });
     await pool.query(
-      `INSERT INTO aptscore.parks (id, name, acres, class, min_lat, max_lat, min_lon, max_lon)
+      `INSERT INTO aptright.parks (id, name, acres, class, min_lat, max_lat, min_lon, max_lon)
        VALUES ${vals.join(',')} ON CONFLICT (id) DO NOTHING`,
       params,
     );

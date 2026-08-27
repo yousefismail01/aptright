@@ -13,4 +13,4 @@
 -- refresh touches that table on every run.
 --
 -- Recreating it is one statement if a BIN lookup ever becomes real.
-DROP INDEX IF EXISTS aptscore.building_metrics_bin_idx;
+DROP INDEX IF EXISTS aptright.building_metrics_bin_idx;

@@ -23,7 +23,7 @@ export interface Freshness {
 export async function freshness(): Promise<Freshness> {
   try {
     const [row] = await query<{ data_as_of: Date | null }>(
-      `SELECT data_as_of FROM aptscore.dataset_versions WHERE dataset = 'hpd_violations'`);
+      `SELECT data_as_of FROM aptright.dataset_versions WHERE dataset = 'hpd_violations'`);
     const d = row?.data_as_of ?? null;
     if (!d) return { violationsAsOf: null, label: null };
     return {

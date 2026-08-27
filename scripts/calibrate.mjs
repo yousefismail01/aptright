@@ -27,7 +27,7 @@ const pool = new pg.Pool({
 
 const { rows: buildings } = await pool.query(`
   SELECT bbl, unit_count_res
-  FROM aptscore.building_metrics
+  FROM aptright.building_metrics
   WHERE unit_count_res IS NOT NULL AND unit_count_res > 0
     AND total_violations_3yr > 0
   ORDER BY random()
@@ -44,7 +44,7 @@ const loads = [];
 for (const b of buildings) {
   const { rows: vs } = await pool.query(`
     SELECT violation_class, category, outcome, issued_date
-    FROM aptscore.violation_scored
+    FROM aptright.violation_scored
     WHERE bbl = $1 AND issued_date > CURRENT_DATE - INTERVAL '10 years'`, [b.bbl]);
 
   const total = vs.reduce((sum, v) => sum + violationWeight({

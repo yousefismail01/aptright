@@ -71,8 +71,8 @@ DATABASE_URL=<target> node scripts/sync-scoring-weights.mjs
 Confirm what landed:
 
 ```sql
-SELECT outcome, mult FROM aptscore.scoring_status_mult ORDER BY 1;
-SELECT key, value FROM aptscore.scoring_scalar ORDER BY 1;
+SELECT outcome, mult FROM aptright.scoring_status_mult ORDER BY 1;
+SELECT key, value FROM aptright.scoring_scalar ORDER BY 1;
 ```
 
 ---
@@ -81,9 +81,9 @@ SELECT key, value FROM aptscore.scoring_scalar ORDER BY 1;
 
 ```sql
 SET statement_timeout='900s';
-SELECT aptscore.refresh_weighted_load();
-SELECT aptscore.refresh_percentiles();
-SELECT aptscore.refresh_portfolios();
+SELECT aptright.refresh_weighted_load();
+SELECT aptright.refresh_percentiles();
+SELECT aptright.refresh_portfolios();
 ```
 
 **`refresh_percentiles` is the one that gets forgotten.** Percentiles are
@@ -116,7 +116,7 @@ you:
 
 ```sql
 SELECT count(*) FILTER (WHERE weighted_load = 0) AS at_100, count(*) AS total
-FROM aptscore.building_metrics WHERE weighted_load IS NOT NULL;
+FROM aptright.building_metrics WHERE weighted_load IS NOT NULL;
 ```
 
 Around **52%** of buildings sit at a perfect 100. If a change pushes that

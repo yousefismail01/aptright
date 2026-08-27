@@ -67,7 +67,7 @@ try {
   // HPD's address wins where it exists: it names the building the violations
   // were written against. PLUTO fills the silence.
   const r = await client.query(
-    `UPDATE aptscore.building_metrics m
+    `UPDATE aptright.building_metrics m
         SET address = initcap(lower(p.address))
        FROM pluto_addr p
       WHERE p.bbl = m.bbl AND m.address IS NULL`);
@@ -76,7 +76,7 @@ try {
   // building that has no building_metrics row at all -- the case that sent a
   // reader a page headed "Brooklyn, block 2521 lot 29".
   const l = await client.query(
-    `UPDATE aptscore.pluto p
+    `UPDATE aptright.pluto p
         SET address = initcap(lower(a.address))
        FROM pluto_addr a
       WHERE a.bbl = p.bbl

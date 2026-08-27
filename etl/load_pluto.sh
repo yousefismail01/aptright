@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Load PLUTO into aptscore.pluto WITHOUT nycdb.
+# Load PLUTO into aptright.pluto WITHOUT nycdb.
 #
 # WHY NOT nycdb: PLUTO's column set changes with almost every release, and
 # nycdb 0.4.1 (current on PyPI) predates the release the city now serves --
@@ -28,18 +28,18 @@ DDL=$(head -1 "$CSV" | ./.venv/bin/python -c '
 import sys, csv
 cols = next(csv.reader(sys.stdin))
 defs = ",\n  ".join(f"\"{c.strip().lower()}\" text" for c in cols)
-print(f"DROP TABLE IF EXISTS aptscore.pluto_raw;\nCREATE TABLE aptscore.pluto_raw (\n  {defs}\n);")
+print(f"DROP TABLE IF EXISTS aptright.pluto_raw;\nCREATE TABLE aptright.pluto_raw (\n  {defs}\n);")
 ')
 
 "${PSQL[@]}" -c "$DDL"
-"${PSQL[@]}" -c "\\copy aptscore.pluto_raw FROM '$CSV' WITH (FORMAT csv, HEADER true)"
+"${PSQL[@]}" -c "\\copy aptright.pluto_raw FROM '$CSV' WITH (FORMAT csv, HEADER true)"
 
 echo "[$(date +%H:%M:%S)] projecting typed columns"
 "${PSQL[@]}" <<'SQL'
 -- The table itself is defined in db/migrations/006 so that a database built
 -- from migrations alone (a hosted one) has it. This only refills it.
-TRUNCATE aptscore.pluto;
-INSERT INTO aptscore.pluto (bbl, unitsres, unitstotal, yearbuilt, bldgclass, numfloors, numbldgs, lat, lon)
+TRUNCATE aptright.pluto;
+INSERT INTO aptright.pluto (bbl, unitsres, unitstotal, yearbuilt, bldgclass, numfloors, numbldgs, lat, lon)
 SELECT
   lpad(regexp_replace(bbl, '\..*$', ''), 10, '0')::char(10) AS bbl,
   NULLIF(unitsres,  '')::numeric::integer   AS unitsres,
@@ -53,14 +53,14 @@ SELECT
   -- Coordinates, so a report can be built from a BBL with nothing else.
   NULLIF(latitude,  '')::double precision   AS lat,
   NULLIF(longitude, '')::double precision   AS lon
-FROM aptscore.pluto_raw
+FROM aptright.pluto_raw
 WHERE bbl IS NOT NULL AND bbl <> ''
 ON CONFLICT (bbl) DO NOTHING;
 
-DROP TABLE aptscore.pluto_raw;
-ANALYZE aptscore.pluto;
+DROP TABLE aptright.pluto_raw;
+ANALYZE aptright.pluto;
 SQL
 
 ./record_version.sh pluto_latest
 
-echo "[$(date +%H:%M:%S)] PLUTO loaded: $("${PSQL[@]}" -tAc 'SELECT count(*) FROM aptscore.pluto') rows"
+echo "[$(date +%H:%M:%S)] PLUTO loaded: $("${PSQL[@]}" -tAc 'SELECT count(*) FROM aptright.pluto') rows"

@@ -9,7 +9,7 @@
 -- Bucketed by size because a 6-unit walk-up and a 200-unit tower are not
 -- comparable, and comparing them is exactly the mistake the per-unit
 -- normalisation elsewhere exists to avoid.
-CREATE TABLE IF NOT EXISTS aptscore.benchmarks (
+CREATE TABLE IF NOT EXISTS aptright.benchmarks (
   metric   text NOT NULL,
   bucket   text NOT NULL,
   median   numeric,
@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS aptscore.benchmarks (
   PRIMARY KEY (metric, bucket)
 );
 
-CREATE OR REPLACE FUNCTION aptscore.size_bucket(units integer)
+CREATE OR REPLACE FUNCTION aptright.size_bucket(units integer)
 RETURNS text AS $$
   SELECT CASE
     WHEN units IS NULL THEN 'unknown'
@@ -29,38 +29,38 @@ RETURNS text AS $$
   END;
 $$ LANGUAGE sql IMMUTABLE;
 
-CREATE OR REPLACE FUNCTION aptscore.refresh_benchmarks()
+CREATE OR REPLACE FUNCTION aptright.refresh_benchmarks()
 RETURNS bigint AS $$
 DECLARE n bigint;
 BEGIN
-  TRUNCATE aptscore.benchmarks;
+  TRUNCATE aptright.benchmarks;
 
   -- Open hazardous violations, by building size.
-  INSERT INTO aptscore.benchmarks (metric, bucket, median, p90, sample)
+  INSERT INTO aptright.benchmarks (metric, bucket, median, p90, sample)
   SELECT 'open_hazardous',
-         aptscore.size_bucket(unit_count_effective),
+         aptright.size_bucket(unit_count_effective),
          percentile_cont(0.5) WITHIN GROUP (ORDER BY open_violations_b + open_violations_c),
          percentile_cont(0.9) WITHIN GROUP (ORDER BY open_violations_b + open_violations_c),
          count(*)::int
-  FROM aptscore.building_metrics
+  FROM aptright.building_metrics
   WHERE unit_count_effective IS NOT NULL
   GROUP BY 2;
 
   -- Repair rate. Only buildings with enough history to have a meaningful one,
   -- matching the threshold the report uses before it will show a rate at all.
-  INSERT INTO aptscore.benchmarks (metric, bucket, median, p90, sample)
+  INSERT INTO aptright.benchmarks (metric, bucket, median, p90, sample)
   SELECT 'cure_rate',
-         aptscore.size_bucket(unit_count_effective),
+         aptright.size_bucket(unit_count_effective),
          percentile_cont(0.5) WITHIN GROUP (ORDER BY cure_rate),
          percentile_cont(0.9) WITHIN GROUP (ORDER BY cure_rate),
          count(*)::int
-  FROM aptscore.building_metrics
+  FROM aptright.building_metrics
   WHERE cure_rate IS NOT NULL
-    AND cure_rate_n >= (SELECT value FROM aptscore.scoring_scalar WHERE key = 'cureRateMinN')
+    AND cure_rate_n >= (SELECT value FROM aptright.scoring_scalar WHERE key = 'cureRateMinN')
     AND unit_count_effective IS NOT NULL
   GROUP BY 2;
 
   GET DIAGNOSTICS n = ROW_COUNT;
-  RETURN (SELECT count(*) FROM aptscore.benchmarks);
+  RETURN (SELECT count(*) FROM aptright.benchmarks);
 END;
 $$ LANGUAGE plpgsql;

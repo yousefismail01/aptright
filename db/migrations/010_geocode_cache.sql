@@ -16,9 +16,9 @@
 -- This is mitigation, not a cure. It covers queries someone has run before, so
 -- it warms with use and does nothing on a cold deployment. The durable fix is
 -- an address index built from data we already hold; see README.
-CREATE TABLE IF NOT EXISTS aptscore.geocode_cache (
+CREATE TABLE IF NOT EXISTS aptright.geocode_cache (
   query       text PRIMARY KEY,          -- normalised, lowercased query text
   suggestions jsonb NOT NULL,
   cached_at   timestamptz NOT NULL DEFAULT now()
 );
-CREATE INDEX IF NOT EXISTS geocode_cache_cached_at_idx ON aptscore.geocode_cache (cached_at);
+CREATE INDEX IF NOT EXISTS geocode_cache_cached_at_idx ON aptright.geocode_cache (cached_at);

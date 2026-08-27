@@ -99,7 +99,7 @@ for (const e of osm.elements ?? []) {
 }
 console.log(`osm places: ${osmCount}`);
 
-await pool.query('TRUNCATE aptscore.places');
+await pool.query('TRUNCATE aptright.places');
 for (let i = 0; i < rows.length; i += 500) {
   const chunk = rows.slice(i, i + 500);
   const vals = [];
@@ -110,7 +110,7 @@ for (let i = 0; i < rows.length; i += 500) {
     params.push(p.id, p.category, p.name, p.subtype, p.lat, p.lon);
   });
   await pool.query(
-    `INSERT INTO aptscore.places (id, category, name, subtype, lat, lon)
+    `INSERT INTO aptright.places (id, category, name, subtype, lat, lon)
      VALUES ${vals.join(',')} ON CONFLICT (id) DO NOTHING`,
     params,
   );
@@ -118,7 +118,7 @@ for (let i = 0; i < rows.length; i += 500) {
 
 const { rows: [summary] } = await pool.query(
   `SELECT string_agg(category || ': ' || n, ', ' ORDER BY category) AS s
-     FROM (SELECT category, count(*) n FROM aptscore.places GROUP BY 1) t`,
+     FROM (SELECT category, count(*) n FROM aptright.places GROUP BY 1) t`,
 );
 console.log(`loaded — ${summary.s}`);
 await pool.end();

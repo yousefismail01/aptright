@@ -90,14 +90,14 @@ State the specific thing the migration was supposed to change, and check it:
 ```sql
 -- a new column
 SELECT column_name FROM information_schema.columns
- WHERE table_schema='aptscore' AND table_name='<table>' AND column_name='<column>';
+ WHERE table_schema='aptright' AND table_name='<table>' AND column_name='<column>';
 
 -- a new or replaced function
 SELECT proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
- WHERE n.nspname='aptscore' AND proname='<function>';
+ WHERE n.nspname='aptright' AND proname='<function>';
 
 -- a new dataset_versions row
-SELECT dataset, data_as_of FROM aptscore.dataset_versions ORDER BY dataset;
+SELECT dataset, data_as_of FROM aptright.dataset_versions ORDER BY dataset;
 ```
 
 **On both databases.** They drift silently otherwise, and the first symptom is

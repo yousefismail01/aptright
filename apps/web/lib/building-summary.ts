@@ -38,11 +38,11 @@ export async function buildingSummary(bbl: string): Promise<BuildingSummary | nu
             bm.cure_rate, bm.worse_than_pct_nta, bm.unit_count_effective,
             bm.year_built, bm.weighted_load,
             rs.latest_units AS stabilized,
-            (SELECT median FROM aptscore.benchmarks
+            (SELECT median FROM aptright.benchmarks
               WHERE metric = 'open_hazardous'
-                AND bucket = aptscore.size_bucket(bm.unit_count_effective)) AS median_open
-       FROM aptscore.building_metrics bm
-       LEFT JOIN aptscore.rent_stabilization rs ON rs.bbl = bm.bbl
+                AND bucket = aptright.size_bucket(bm.unit_count_effective)) AS median_open
+       FROM aptright.building_metrics bm
+       LEFT JOIN aptright.rent_stabilization rs ON rs.bbl = bm.bbl
       WHERE bm.bbl = $1`,
     [bbl],
   );

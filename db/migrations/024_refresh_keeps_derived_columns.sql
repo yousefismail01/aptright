@@ -20,13 +20,13 @@
 -- building_metrics can still break this, but it now breaks in one obvious place
 -- instead of silently.
 
-CREATE OR REPLACE FUNCTION aptscore.refresh_derived_columns(p_bbls text[] DEFAULT NULL)
+CREATE OR REPLACE FUNCTION aptright.refresh_derived_columns(p_bbls text[] DEFAULT NULL)
 RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
   -- Coordinates, from PLUTO. See 018.
-  UPDATE aptscore.building_metrics bm
+  UPDATE aptright.building_metrics bm
      SET lat = p.lat, lon = p.lon
-    FROM aptscore.pluto p
+    FROM aptright.pluto p
    WHERE p.bbl = bm.bbl
      AND p.lat IS NOT NULL
      AND (p_bbls IS NULL OR bm.bbl = ANY (p_bbls));
@@ -34,16 +34,16 @@ BEGIN
   -- The apartment count every per-unit figure divides by. See 015: where the
   -- city's own stabilized count exceeds PLUTO's, the larger figure wins and we
   -- record that it did.
-  UPDATE aptscore.building_metrics bm
+  UPDATE aptright.building_metrics bm
      SET unit_count_effective =
            GREATEST(COALESCE(bm.unit_count_res, 0), COALESCE(rs.latest_units, 0)),
          unit_count_corrected =
            COALESCE(rs.latest_units, 0) > COALESCE(bm.unit_count_res, 0)
-    FROM aptscore.rent_stabilization rs
+    FROM aptright.rent_stabilization rs
    WHERE rs.bbl = bm.bbl
      AND (p_bbls IS NULL OR bm.bbl = ANY (p_bbls));
 
-  UPDATE aptscore.building_metrics
+  UPDATE aptright.building_metrics
      SET unit_count_effective = unit_count_res,
          unit_count_corrected = false
    WHERE unit_count_effective IS NULL
@@ -51,7 +51,7 @@ BEGIN
 END;
 $$;
 
-COMMENT ON FUNCTION aptscore.refresh_derived_columns IS
+COMMENT ON FUNCTION aptright.refresh_derived_columns IS
   'Restores lat, lon and unit_count_effective after refresh_building_metrics '
   'deletes and reinserts a row. Any column added to building_metrics that is '
   'not in that function''s INSERT list belongs here too.';

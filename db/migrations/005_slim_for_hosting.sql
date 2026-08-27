@@ -4,14 +4,14 @@
 -- full 12GB development database:
 --
 --   public.hpd_violations          5456 MB   raw nycdb table; the API never reads it
---   aptscore.violation_scored      4046 MB   30.7% of rows are outside the scoring window
+--   aptright.violation_scored      4046 MB   30.7% of rows are outside the scoring window
 --   public.hpd_contacts            1201 MB   only two names per building survive into metrics
---   aptscore.building_metrics       607 MB   433 MB of it one JSON blob copied 859,124 times
+--   aptright.building_metrics       607 MB   433 MB of it one JSON blob copied 859,124 times
 --   public.hpd_business_addresses   366 MB   never queried
 --   public.hpd_corporate_owners      66 MB   never queried
 --
--- The application reads exactly three tables: aptscore.building_metrics,
--- aptscore.violation_scored and aptscore.dataset_versions (plus aptscore.pluto
+-- The application reads exactly three tables: aptright.building_metrics,
+-- aptright.violation_scored and aptright.dataset_versions (plus aptright.pluto
 -- during refresh). Everything else exists only to build those.
 
 -- ---------------------------------------------------------------------------
@@ -21,7 +21,7 @@
 -- 433 MB to store one blob's worth of information. The report joins
 -- dataset_versions directly, and always did -- nothing ever read this column.
 -- ---------------------------------------------------------------------------
-ALTER TABLE aptscore.building_metrics DROP COLUMN IF EXISTS source_versions;
+ALTER TABLE aptright.building_metrics DROP COLUMN IF EXISTS source_versions;
 
 -- ---------------------------------------------------------------------------
 -- 2. Retention.
@@ -44,11 +44,11 @@ ALTER TABLE aptscore.building_metrics DROP COLUMN IF EXISTS source_versions;
 -- Closed violations are history, and history older than the scoring window
 -- genuinely cannot move a score, so those still go.
 -- ---------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION aptscore.prune_violations(p_retain_years int DEFAULT 11)
+CREATE OR REPLACE FUNCTION aptright.prune_violations(p_retain_years int DEFAULT 11)
 RETURNS bigint AS $$
 DECLARE n bigint;
 BEGIN
-  DELETE FROM aptscore.violation_scored
+  DELETE FROM aptright.violation_scored
    WHERE issued_date < CURRENT_DATE - (p_retain_years || ' years')::interval
      AND outcome <> 'open';
   GET DIAGNOSTICS n = ROW_COUNT;
@@ -58,7 +58,7 @@ BEGIN
   -- every violation to compute weighted load -- then picks a catastrophic plan.
   -- Measured: 45 seconds with fresh statistics, still unfinished after fifty
   -- minutes without them.
-  ANALYZE aptscore.violation_scored;
+  ANALYZE aptright.violation_scored;
 
   RETURN n;
 END;
@@ -70,13 +70,13 @@ $$ LANGUAGE plpgsql;
 -- Run ONLY on a hosted deployment, and only after building_metrics and
 -- violation_scored are populated. A machine that runs `make etl-bootstrap` or
 -- `make etl-refresh` needs these tables -- the full rebuild reads them. The
--- daily incremental sync does not: it upserts into aptscore.violation_scored
+-- daily incremental sync does not: it upserts into aptright.violation_scored
 -- straight from the Socrata API.
 --
 -- Deliberately a function rather than a bare DROP, so applying migrations can
 -- never destroy a developer's source data as a side effect.
 -- ---------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION aptscore.drop_raw_sources()
+CREATE OR REPLACE FUNCTION aptright.drop_raw_sources()
 RETURNS text AS $$
 DECLARE freed text;
 BEGIN

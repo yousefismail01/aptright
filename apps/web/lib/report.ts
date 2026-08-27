@@ -126,8 +126,8 @@ export async function bblExists(bbl: string): Promise<boolean> {
   if (!/^\d{10}$/.test(bbl)) return false;
   try {
     const rows = await query<{ ok: boolean }>(
-      `SELECT (EXISTS (SELECT 1 FROM aptscore.building_metrics WHERE bbl = $1)
-            OR EXISTS (SELECT 1 FROM aptscore.pluto WHERE bbl = $1)) AS ok`,
+      `SELECT (EXISTS (SELECT 1 FROM aptright.building_metrics WHERE bbl = $1)
+            OR EXISTS (SELECT 1 FROM aptright.pluto WHERE bbl = $1)) AS ok`,
       [bbl],
     );
     return rows[0]?.ok === true;
@@ -262,18 +262,18 @@ export async function buildReport(req: ReportRequest): Promise<Report> {
   // waiting rather than working.
   const [metricsRows, violationRows, totalRows, sources, landlord, trendRows] =
     await Promise.all([
-    query<MetricsRow>(`SELECT * FROM aptscore.building_metrics WHERE bbl = $1`, [bbl]),
+    query<MetricsRow>(`SELECT * FROM aptright.building_metrics WHERE bbl = $1`, [bbl]),
     query<ViolationRow>(
       `SELECT violationid, buildingid, violation_class, category, outcome, status,
               description, issued_date, deadline, apartment, rentimpairing
-       FROM aptscore.violation_scored
+       FROM aptright.violation_scored
        WHERE bbl = $1
        ORDER BY issued_date DESC NULLS LAST
        LIMIT ${VIOLATION_LIMIT}`,
       [bbl],
     ),
     query<{ n: string }>(
-      `SELECT count(*)::text AS n FROM aptscore.violation_scored WHERE bbl = $1`,
+      `SELECT count(*)::text AS n FROM aptright.violation_scored WHERE bbl = $1`,
       [bbl],
     ),
     loadSources(),
@@ -285,7 +285,7 @@ export async function buildReport(req: ReportRequest): Promise<Report> {
                                  AND outcome <> 'dismissed')::int AS assessable,
               count(*) FILTER (WHERE outcome = 'closedOnTime')::int AS on_time,
               count(*) FILTER (WHERE outcome = 'open')::int  AS still_open
-         FROM aptscore.violation_scored
+         FROM aptright.violation_scored
         WHERE bbl = $1
           AND issued_date >= date_trunc('year', current_date) - INTERVAL '6 years'
           AND issued_date <  date_trunc('year', current_date)
@@ -343,7 +343,7 @@ export async function buildReport(req: ReportRequest): Promise<Report> {
         address: string | null; lat: string | null; lon: string | null;
         unitsres: number | null; bldgclass: string | null;
       }>(
-        `SELECT address, lat, lon, unitsres, bldgclass FROM aptscore.pluto WHERE bbl = $1`,
+        `SELECT address, lat, lon, unitsres, bldgclass FROM aptright.pluto WHERE bbl = $1`,
         [bbl],
       ).catch(() => []))[0] ?? null;
 
@@ -537,7 +537,7 @@ async function loadSources(): Promise<DatasetVersion[]> {
     loaded_at: Date;
     data_as_of: Date | null;
   }>(`SELECT dataset, source_url, row_count, loaded_at, data_as_of
-        FROM aptscore.dataset_versions ORDER BY dataset`);
+        FROM aptright.dataset_versions ORDER BY dataset`);
   return rows.map((r) => ({
     dataset: r.dataset,
     sourceUrl: r.source_url,

@@ -11,7 +11,7 @@
 -- extension (and its version-pinning pain) out of the deployment. Revisit if
 -- isochrones or polygon containment ever become real requirements.
 
-CREATE TABLE IF NOT EXISTS aptscore.transit_stops (
+CREATE TABLE IF NOT EXISTS aptright.transit_stops (
   id             text PRIMARY KEY,      -- gtfs_stop_id + entrance ordinal
   -- Station identity, and the reason it cannot be the name: "Fordham Rd" is
   -- TWO stations about 800m apart -- B/D on Grand Concourse and 4 on Jerome Av
@@ -31,9 +31,9 @@ CREATE TABLE IF NOT EXISTS aptscore.transit_stops (
   lat            double precision NOT NULL,
   lon            double precision NOT NULL
 );
-CREATE INDEX IF NOT EXISTS transit_stops_latlon_idx ON aptscore.transit_stops (lat, lon);
+CREATE INDEX IF NOT EXISTS transit_stops_latlon_idx ON aptright.transit_stops (lat, lon);
 
-CREATE TABLE IF NOT EXISTS aptscore.parks (
+CREATE TABLE IF NOT EXISTS aptright.parks (
   id        text PRIMARY KEY,           -- gispropnum
   name      text NOT NULL,
   acres     numeric,
@@ -47,4 +47,4 @@ CREATE TABLE IF NOT EXISTS aptscore.parks (
   min_lon   double precision NOT NULL,
   max_lon   double precision NOT NULL
 );
-CREATE INDEX IF NOT EXISTS parks_latlon_idx ON aptscore.parks (min_lat, min_lon);
+CREATE INDEX IF NOT EXISTS parks_latlon_idx ON aptright.parks (min_lat, min_lon);

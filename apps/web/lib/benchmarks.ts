@@ -22,12 +22,12 @@ export async function benchmarksFor(
   cureRate: number | null,
 ): Promise<Benchmarks | null> {
   const [bucketRow] = await query<{ b: string }>(
-    `SELECT aptscore.size_bucket($1::int) AS b`, [unitCount],
+    `SELECT aptright.size_bucket($1::int) AS b`, [unitCount],
   );
   const bucket = bucketRow?.b ?? 'unknown';
 
   const rows = await query<{ metric: string; median: string; sample: number }>(
-    `SELECT metric, median, sample FROM aptscore.benchmarks WHERE bucket = $1`,
+    `SELECT metric, median, sample FROM aptright.benchmarks WHERE bucket = $1`,
     [bucket],
   );
   if (rows.length === 0) return null;
@@ -40,11 +40,11 @@ export async function benchmarksFor(
     `SELECT
        (SELECT round(100.0 * avg(CASE WHEN (open_violations_b + open_violations_c) < $2
                                       THEN 1 ELSE 0 END))
-          FROM aptscore.building_metrics
-         WHERE aptscore.size_bucket(unit_count_effective) = $1)::int AS open_pct,
+          FROM aptright.building_metrics
+         WHERE aptright.size_bucket(unit_count_effective) = $1)::int AS open_pct,
        (SELECT round(100.0 * avg(CASE WHEN cure_rate > $3 THEN 1 ELSE 0 END))
-          FROM aptscore.building_metrics
-         WHERE aptscore.size_bucket(unit_count_effective) = $1
+          FROM aptright.building_metrics
+         WHERE aptright.size_bucket(unit_count_effective) = $1
            AND cure_rate IS NOT NULL AND cure_rate_n >= 10)::int AS cure_pct`,
     [bucket, openHazardous, cureRate],
   );

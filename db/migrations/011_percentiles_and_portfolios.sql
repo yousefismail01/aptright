@@ -23,24 +23,24 @@
 -- GENERATED from SCORING_CONFIG by scripts/sync-scoring-weights.mjs, and a test
 -- asserts the two agree. Never edit them by hand.
 -- ---------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS aptscore.scoring_category_weight (
+CREATE TABLE IF NOT EXISTS aptright.scoring_category_weight (
   category text PRIMARY KEY,
   weight   numeric NOT NULL
 );
-CREATE TABLE IF NOT EXISTS aptscore.scoring_class_mult (
+CREATE TABLE IF NOT EXISTS aptright.scoring_class_mult (
   violation_class char(1) PRIMARY KEY,
   mult           numeric NOT NULL
 );
-CREATE TABLE IF NOT EXISTS aptscore.scoring_status_mult (
+CREATE TABLE IF NOT EXISTS aptright.scoring_status_mult (
   outcome text PRIMARY KEY,
   mult    numeric NOT NULL
 );
-CREATE TABLE IF NOT EXISTS aptscore.scoring_scalar (
+CREATE TABLE IF NOT EXISTS aptright.scoring_scalar (
   key   text PRIMARY KEY,
   value numeric NOT NULL
 );
 
-ALTER TABLE aptscore.building_metrics
+ALTER TABLE aptright.building_metrics
   ADD COLUMN IF NOT EXISTS weighted_load          numeric(10,3),
   -- Share of comparable buildings in the same neighbourhood with a LIGHTER
   -- record, i.e. "worse than N% of buildings here". Higher is worse.
@@ -49,7 +49,7 @@ ALTER TABLE aptscore.building_metrics
   ADD COLUMN IF NOT EXISTS portfolio_id           integer;
 
 CREATE INDEX IF NOT EXISTS building_metrics_portfolio_idx
-  ON aptscore.building_metrics (portfolio_id);
+  ON aptright.building_metrics (portfolio_id);
 
 -- ---------------------------------------------------------------------------
 -- Portfolios.
@@ -65,7 +65,7 @@ CREATE INDEX IF NOT EXISTS building_metrics_portfolio_idx
 -- HPD filings name this person", which is exactly what we say on the page --
 -- not "buildings this person owns".
 -- ---------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS aptscore.landlord_portfolios (
+CREATE TABLE IF NOT EXISTS aptright.landlord_portfolios (
   id                    serial PRIMARY KEY,
   head_officer_name     text NOT NULL UNIQUE,
   building_count        integer NOT NULL,
@@ -81,4 +81,4 @@ CREATE TABLE IF NOT EXISTS aptscore.landlord_portfolios (
   last_refreshed_at     timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS landlord_portfolios_size_idx
-  ON aptscore.landlord_portfolios (building_count DESC);
+  ON aptright.landlord_portfolios (building_count DESC);

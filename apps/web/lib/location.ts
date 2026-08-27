@@ -85,7 +85,7 @@ export async function nearbyLocation(lat: number, lon: number): Promise<Location
                 cos(radians($1)) * cos(radians(lat)) *
                 power(sin(radians(lon - $2) / 2), 2)
               )) AS distance_m
-       FROM aptscore.transit_stops
+       FROM aptright.transit_stops
        WHERE lat BETWEEN $1 - $3 AND $1 + $3
          AND lon BETWEEN $2 - $4 AND $2 + $4
      )
@@ -117,7 +117,7 @@ export async function nearbyLocation(lat: number, lon: number): Promise<Location
        SELECT name, acres, class,
               greatest(min_lat - $1, 0, $1 - max_lat) AS dlat,
               greatest(min_lon - $2, 0, $2 - max_lon) AS dlon
-       FROM aptscore.parks
+       FROM aptright.parks
        WHERE min_lat - $3 <= $1 AND max_lat + $3 >= $1
          AND min_lon - $4 <= $2 AND max_lon + $4 >= $2
      )
@@ -142,7 +142,7 @@ export async function nearbyLocation(lat: number, lon: number): Promise<Location
               cos(radians($1)) * cos(radians(lat)) *
               power(sin(radians(lon - $2) / 2), 2)
             )))::int AS distance_m
-       FROM aptscore.places
+       FROM aptright.places
       WHERE lat BETWEEN $1 - $3 AND $1 + $3
         AND lon BETWEEN $2 - $4 AND $2 + $4
       ORDER BY distance_m

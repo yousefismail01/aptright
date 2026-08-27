@@ -21,13 +21,13 @@
 -- THE FIX: page on (:updated_at, :id) instead. Socrata's :id is unique and
 -- orderable, so the pair is a total order and no page boundary can fall inside
 -- an indivisible group.
-ALTER TABLE aptscore.sync_state
+ALTER TABLE aptright.sync_state
   ADD COLUMN IF NOT EXISTS watermark_id text;
 
 -- Rewind past the block that was partially consumed, so the skipped rows are
 -- picked up on the next run. Upserts are idempotent, so re-reading rows we
 -- already hold costs time and nothing else.
-UPDATE aptscore.sync_state
+UPDATE aptright.sync_state
    SET watermark = watermark - INTERVAL '1 millisecond',
        watermark_id = NULL,
        incomplete = true

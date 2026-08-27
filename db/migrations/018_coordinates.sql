@@ -10,21 +10,21 @@
 --
 -- PLUTO carries coordinates for every tax lot and we were already loading the
 -- file, so this is a column projection rather than new data.
-ALTER TABLE aptscore.pluto
+ALTER TABLE aptright.pluto
   ADD COLUMN IF NOT EXISTS lat double precision,
   ADD COLUMN IF NOT EXISTS lon double precision;
 
-ALTER TABLE aptscore.building_metrics
+ALTER TABLE aptright.building_metrics
   ADD COLUMN IF NOT EXISTS lat double precision,
   ADD COLUMN IF NOT EXISTS lon double precision;
 
-CREATE OR REPLACE FUNCTION aptscore.refresh_coordinates()
+CREATE OR REPLACE FUNCTION aptright.refresh_coordinates()
 RETURNS bigint AS $$
 DECLARE n bigint;
 BEGIN
-  UPDATE aptscore.building_metrics bm
+  UPDATE aptright.building_metrics bm
      SET lat = p.lat, lon = p.lon
-    FROM aptscore.pluto p
+    FROM aptright.pluto p
    WHERE p.bbl = bm.bbl AND p.lat IS NOT NULL;
   GET DIAGNOSTICS n = ROW_COUNT;
   RETURN n;

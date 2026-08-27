@@ -25,7 +25,7 @@ const effectiveYears = SCORING_CONFIG.recencyHalfLifeYears / Math.LN2;
 
 const { rows: sample } = await pool.query(`
   SELECT bbl, unit_count_effective, weighted_load
-  FROM aptscore.building_metrics
+  FROM aptright.building_metrics
   WHERE weighted_load IS NOT NULL AND unit_count_effective > 0 AND total_violations_3yr > 0
   ORDER BY random() LIMIT 40`);
 
@@ -34,7 +34,7 @@ let checked = 0;
 for (const b of sample) {
   const { rows: vs } = await pool.query(`
     SELECT category, violation_class, outcome, issued_date
-    FROM aptscore.violation_scored
+    FROM aptright.violation_scored
     WHERE bbl = $1 AND issued_date > $2::date - ($3 || ' years')::interval`,
     [b.bbl, asOf, SCORING_CONFIG.lookbackYears]);
 

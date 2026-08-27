@@ -1,10 +1,10 @@
 -- 003_derive.sql
 --
 -- Turns raw source tables into the two things the API actually serves:
---   (PLUTO lives in aptscore.pluto, loaded by etl/load_pluto.sh rather than by
+--   (PLUTO lives in aptright.pluto, loaded by etl/load_pluto.sh rather than by
 --    nycdb -- see that script's header for why.)
---   aptscore.violation_scored  -- one row per violation, classified, indexed by BBL
---   aptscore.building_metrics  -- one row per BBL, aggregated
+--   aptright.violation_scored  -- one row per violation, classified, indexed by BBL
+--   aptright.building_metrics  -- one row per BBL, aggregated
 --
 -- Classification and outcome derivation live in ONE view so the per-violation
 -- rows the report displays and the aggregates the score consumes can never
@@ -50,14 +50,14 @@
 -- failing before their legal deadline has passed would be unfair to publish
 -- about a named business.
 -- ---------------------------------------------------------------------------
-DROP VIEW IF EXISTS aptscore.v_violation_classified;
-DROP VIEW IF EXISTS aptscore.v_violation_outcome;
+DROP VIEW IF EXISTS aptright.v_violation_classified;
+DROP VIEW IF EXISTS aptright.v_violation_outcome;
 
 -- Created only when the raw nycdb table is present.
 --
 -- A hosted database does not carry public.hpd_violations at all: 005 drops it,
 -- because the API never reads it and the daily incremental sync writes straight
--- into aptscore.violation_scored from the Socrata API. Without this guard the
+-- into aptright.violation_scored from the Socrata API. Without this guard the
 -- whole migration set is unappliable to the very deployment shape it targets --
 -- `CREATE VIEW` validates its FROM clause at creation time, so it aborts, and
 -- every later migration cascades.
@@ -69,7 +69,7 @@ BEGIN
   END IF;
 
   EXECUTE $view$
-CREATE VIEW aptscore.v_violation_outcome AS
+CREATE VIEW aptright.v_violation_outcome AS
 SELECT
   v.violationid,
   v.buildingid,
@@ -116,7 +116,7 @@ $guard$;
 -- Materialized per-violation rows. The report page reads this directly, so the
 -- request path never runs a regex over 4M rows.
 -- ---------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS aptscore.violation_scored (
+CREATE TABLE IF NOT EXISTS aptright.violation_scored (
   violationid      integer PRIMARY KEY,
   buildingid       integer,
   bbl              char(10) NOT NULL,
@@ -134,7 +134,7 @@ CREATE TABLE IF NOT EXISTS aptscore.violation_scored (
   rentimpairing    boolean,
   nta              text
 );
-CREATE INDEX IF NOT EXISTS violation_scored_bbl_idx ON aptscore.violation_scored (bbl, issued_date DESC);
+CREATE INDEX IF NOT EXISTS violation_scored_bbl_idx ON aptright.violation_scored (bbl, issued_date DESC);
 
 -- ---------------------------------------------------------------------------
 -- Per-BBL aggregates.
@@ -150,7 +150,7 @@ CREATE INDEX IF NOT EXISTS violation_scored_bbl_idx ON aptscore.violation_scored
 -- the registration -- a building with 1,000 violations, 3 head officers and 2
 -- agents would produce 6,000 intermediate rows, across 11.2M violations.
 -- ---------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION aptscore.refresh_building_metrics(
+CREATE OR REPLACE FUNCTION aptright.refresh_building_metrics(
   p_bbls  text[] DEFAULT NULL,
   p_as_of date   DEFAULT CURRENT_DATE
 ) RETURNS bigint AS $$
@@ -158,9 +158,9 @@ DECLARE
   n bigint;
 BEGIN
   IF p_bbls IS NULL THEN
-    TRUNCATE aptscore.building_metrics;
+    TRUNCATE aptright.building_metrics;
   ELSE
-    DELETE FROM aptscore.building_metrics WHERE bbl = ANY(p_bbls);
+    DELETE FROM aptright.building_metrics WHERE bbl = ANY(p_bbls);
   END IF;
 
   WITH v_agg AS (
@@ -179,7 +179,7 @@ BEGIN
                          AND outcome <> 'dismissed')::int             AS cure_n,
       COUNT(*) FILTER (WHERE deadline IS NOT NULL AND deadline < p_as_of
                          AND outcome = 'closedOnTime')::int           AS cured
-    FROM aptscore.violation_scored
+    FROM aptright.violation_scored
     WHERE p_bbls IS NULL OR bbl = ANY(p_bbls)
     GROUP BY bbl
   ),
@@ -208,10 +208,10 @@ BEGIN
   candidates AS (
     SELECT bbl FROM v_agg
     UNION
-    SELECT bbl FROM aptscore.pluto
+    SELECT bbl FROM aptright.pluto
      WHERE bbl IS NOT NULL AND (p_bbls IS NULL OR bbl = ANY(p_bbls))
   )
-  INSERT INTO aptscore.building_metrics (
+  INSERT INTO aptright.building_metrics (
     bbl, bin, in_pluto, in_hpd_registration, building_count_on_lot,
     last_refreshed_at, nta,
     unit_count_res, unit_count_total, year_built, building_class, num_floors,
@@ -238,7 +238,7 @@ BEGIN
     rc.head_officer_name, rc.managing_agent_name
   FROM candidates b
   LEFT JOIN v_agg        v  ON v.bbl  = b.bbl
-  LEFT JOIN aptscore.pluto p ON p.bbl = b.bbl
+  LEFT JOIN aptright.pluto p ON p.bbl = b.bbl
   LEFT JOIN reg_contacts rc ON rc.bbl = b.bbl
   -- Keep only lots a renter could plausibly ask about. 637,096 of 859,124 tax
   -- lots have no violations, no HPD registration and fewer than 3 residential
@@ -259,7 +259,7 @@ $$ LANGUAGE plpgsql;
 -- Refresh. Idempotent: safe to re-run at any time.
 -- Returns a coverage report -- see the note at the bottom on why.
 -- ---------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION aptscore.refresh_all(p_as_of date DEFAULT CURRENT_DATE)
+CREATE OR REPLACE FUNCTION aptright.refresh_all(p_as_of date DEFAULT CURRENT_DATE)
 RETURNS TABLE (metric text, value numeric) AS $$
 DECLARE
   v_case text;
@@ -288,25 +288,25 @@ BEGIN
            format('WHEN o.description ~* %L THEN %L', pattern, category),
            E'\n         ' ORDER BY priority)
     INTO v_case
-    FROM aptscore.violation_category_rules;
+    FROM aptright.violation_category_rules;
 
   IF v_case IS NULL THEN
-    RAISE EXCEPTION 'aptscore.violation_category_rules is empty; run migration 002';
+    RAISE EXCEPTION 'aptright.violation_category_rules is empty; run migration 002';
   END IF;
 
   t0 := clock_timestamp();
-  TRUNCATE aptscore.violation_scored;
+  TRUNCATE aptright.violation_scored;
 
   -- Drop indexes before the bulk insert and rebuild after. Maintaining the
   -- primary key and the (bbl, issued_date) btree while streaming in 11.2M rows
   -- dominates this step -- the classification SELECT itself measures ~6 min,
   -- but the indexed INSERT had not finished at 21. Building both indexes once,
   -- at the end, over sorted data is far cheaper than 11.2M incremental updates.
-  ALTER TABLE aptscore.violation_scored DROP CONSTRAINT IF EXISTS violation_scored_pkey;
-  DROP INDEX IF EXISTS aptscore.violation_scored_bbl_idx;
+  ALTER TABLE aptright.violation_scored DROP CONSTRAINT IF EXISTS violation_scored_pkey;
+  DROP INDEX IF EXISTS aptright.violation_scored_bbl_idx;
 
   EXECUTE format($f$
-    INSERT INTO aptscore.violation_scored (
+    INSERT INTO aptright.violation_scored (
       violationid, buildingid, bbl, bin, violation_class, category,
       category_matched, outcome, status, description, issued_date,
       deadline, closed_on, apartment, rentimpairing, nta)
@@ -316,30 +316,30 @@ BEGIN
            rentimpairing, nta
     FROM (
       SELECT o.*, CASE %s ELSE NULL END AS cat
-      FROM aptscore.v_violation_outcome o
+      FROM aptright.v_violation_outcome o
     ) t
   $f$, v_case);
 
   RAISE NOTICE 'step 1 classify+insert: %', clock_timestamp() - t0;
 
   t0 := clock_timestamp();
-  ALTER TABLE aptscore.violation_scored ADD PRIMARY KEY (violationid);
+  ALTER TABLE aptright.violation_scored ADD PRIMARY KEY (violationid);
   CREATE INDEX violation_scored_bbl_idx
-    ON aptscore.violation_scored (bbl, issued_date DESC);
+    ON aptright.violation_scored (bbl, issued_date DESC);
   RAISE NOTICE 'step 1 reindex: %', clock_timestamp() - t0;
 
   t0 := clock_timestamp();
-  ANALYZE aptscore.violation_scored;
+  ANALYZE aptright.violation_scored;
   RAISE NOTICE 'step 1 analyze: %', clock_timestamp() - t0;
   t0 := clock_timestamp();
 
   -- 2. per-BBL aggregates -------------------------------------------------
-  PERFORM aptscore.refresh_building_metrics(NULL, p_as_of);
+  PERFORM aptright.refresh_building_metrics(NULL, p_as_of);
 
   RAISE NOTICE 'step 2 aggregate: %', clock_timestamp() - t0;
 
   t0 := clock_timestamp();
-  ANALYZE aptscore.building_metrics;
+  ANALYZE aptright.building_metrics;
   RAISE NOTICE 'step 2 analyze: %', clock_timestamp() - t0;
   t0 := clock_timestamp();
 
@@ -351,20 +351,20 @@ BEGIN
   RAISE NOTICE 'step 3 coverage starting';
 
   RETURN QUERY
-    SELECT 'violations_total'::text, COUNT(*)::numeric FROM aptscore.violation_scored
+    SELECT 'violations_total'::text, COUNT(*)::numeric FROM aptright.violation_scored
     UNION ALL
     SELECT 'category_match_rate',
            ROUND(AVG(CASE WHEN category_matched THEN 1 ELSE 0 END), 4)
-    FROM aptscore.violation_scored
+    FROM aptright.violation_scored
     UNION ALL
     SELECT 'dismissed_share',
            ROUND(AVG(CASE WHEN outcome = 'dismissed' THEN 1 ELSE 0 END), 4)
-    FROM aptscore.violation_scored
+    FROM aptright.violation_scored
     UNION ALL
-    SELECT 'buildings_total', COUNT(*)::numeric FROM aptscore.building_metrics
+    SELECT 'buildings_total', COUNT(*)::numeric FROM aptright.building_metrics
     UNION ALL
     SELECT 'buildings_scoreable',
            COUNT(*) FILTER (WHERE unit_count_res IS NOT NULL AND unit_count_res > 0)::numeric
-    FROM aptscore.building_metrics;
+    FROM aptright.building_metrics;
 END;
 $$ LANGUAGE plpgsql;

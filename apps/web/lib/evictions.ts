@@ -83,10 +83,10 @@ export async function syncEvictions(budgetMs = 210_000): Promise<EvictionsResult
 
   const stored = await swap(rows);
   const [{ newest }] = await query<{ newest: string | null }>(
-    `SELECT max(executed_date)::text AS newest FROM aptscore.evictions`);
+    `SELECT max(executed_date)::text AS newest FROM aptright.evictions`);
 
   await query(
-    `INSERT INTO aptscore.dataset_versions (dataset, source_url, row_count, loaded_at, data_as_of)
+    `INSERT INTO aptright.dataset_versions (dataset, source_url, row_count, loaded_at, data_as_of)
      VALUES ('evictions', $1, $2, now(), $3::date)
      ON CONFLICT (dataset) DO UPDATE SET source_url = EXCLUDED.source_url,
        row_count = EXCLUDED.row_count, loaded_at = EXCLUDED.loaded_at,
@@ -121,9 +121,9 @@ async function swap(rows: Row[]): Promise<number> {
 
     // Inside the transaction, so no reader ever sees an empty table: the
     // truncate and the refill commit together or not at all.
-    await client.query('TRUNCATE aptscore.evictions');
+    await client.query('TRUNCATE aptright.evictions');
     const res = await client.query(
-      `INSERT INTO aptscore.evictions (id, bbl, executed_date, apartment, borough)
+      `INSERT INTO aptright.evictions (id, bbl, executed_date, apartment, borough)
        SELECT id, bbl, executed_date, apartment, borough FROM eviction_stage`);
     await client.query('COMMIT');
     return res.rowCount ?? 0;

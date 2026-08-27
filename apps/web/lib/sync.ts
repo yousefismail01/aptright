@@ -195,7 +195,7 @@ export async function syncViolations(budgetMs = DEFAULT_BUDGET_MS): Promise<Sync
   const startedAt = Date.now();
 
   const [state] = await query<{ watermark: Date; watermark_id: string | null }>(
-    `SELECT watermark, watermark_id FROM aptscore.sync_state WHERE dataset = $1`,
+    `SELECT watermark, watermark_id FROM aptright.sync_state WHERE dataset = $1`,
     [DATASET],
   );
   let watermark =
@@ -239,7 +239,7 @@ export async function syncViolations(budgetMs = DEFAULT_BUDGET_MS): Promise<Sync
     // broke this the first time it shipped. Ingest is maintenance work, not a
     // page render, so it belongs on the maintenance path with its own limit.
     const bbls = await queryLong<{ affected_bbl: string }>(
-      `SELECT affected_bbl FROM aptscore.upsert_violations($1::jsonb)`,
+      `SELECT affected_bbl FROM aptright.upsert_violations($1::jsonb)`,
       [JSON.stringify(rows)],
       120_000,
     );
@@ -276,13 +276,13 @@ export async function syncViolations(budgetMs = DEFAULT_BUDGET_MS): Promise<Sync
     // rate, so we keep the count and drop the record. Without this the sync
     // puts half a million rows we deliberately ignore back every morning.
     const [d] = await queryLong<{ absorb_dismissed: string }>(
-      `SELECT aptscore.absorb_dismissed($1::text[])`,
+      `SELECT aptright.absorb_dismissed($1::text[])`,
       [Array.from(touched)],
     );
     dismissedAbsorbed = Number(d?.absorb_dismissed ?? 0);
 
     const [r] = await queryLong<{ refresh_building_metrics: string }>(
-      `SELECT aptscore.refresh_building_metrics($1::text[])`,
+      `SELECT aptright.refresh_building_metrics($1::text[])`,
       [Array.from(touched)],
     );
     buildingsRebuilt = Number(r?.refresh_building_metrics ?? 0);
@@ -292,12 +292,12 @@ export async function syncViolations(budgetMs = DEFAULT_BUDGET_MS): Promise<Sync
     // runs. That silently cost 11,370 buildings their coordinates and their
     // per-apartment denominator before a map made it visible. See migration 024.
     await queryLong(
-      `SELECT aptscore.refresh_derived_columns($1::text[])`,
+      `SELECT aptright.refresh_derived_columns($1::text[])`,
       [Array.from(touched)],
     );
 
     // Weighted load is per-building and can be scoped to what changed.
-    await queryLong(`SELECT aptscore.refresh_weighted_load()`);
+    await queryLong(`SELECT aptright.refresh_weighted_load()`);
 
     // Percentiles and portfolios cannot be. A percentile is a building's
     // position among all its neighbours, so one building's violations closing
@@ -305,12 +305,12 @@ export async function syncViolations(budgetMs = DEFAULT_BUDGET_MS): Promise<Sync
     // did not change. Both are recomputed whole -- measured at 0.4s and 0.9s,
     // which is nothing against the sync's 240s budget, and a stale ranking
     // would quietly contradict the score printed beside it.
-    await queryLong(`SELECT aptscore.refresh_percentiles()`);
-    await queryLong(`SELECT aptscore.refresh_portfolios()`);
+    await queryLong(`SELECT aptright.refresh_percentiles()`);
+    await queryLong(`SELECT aptright.refresh_portfolios()`);
   }
 
   await query(
-    `INSERT INTO aptscore.sync_state
+    `INSERT INTO aptright.sync_state
        (dataset, watermark, watermark_id, last_run_at, rows_synced, incomplete)
      VALUES ($1, $2, $3, now(), $4, $5)
      ON CONFLICT (dataset) DO UPDATE
@@ -324,7 +324,7 @@ export async function syncViolations(budgetMs = DEFAULT_BUDGET_MS): Promise<Sync
 
   // Keep the report's freshness badge honest about what the city published.
   await query(
-    `UPDATE aptscore.dataset_versions
+    `UPDATE aptright.dataset_versions
         SET loaded_at = now(),
             data_as_of = GREATEST(data_as_of, $1::date)
       WHERE dataset = $2`,
@@ -335,7 +335,7 @@ export async function syncViolations(budgetMs = DEFAULT_BUDGET_MS): Promise<Sync
   // in from whichever machine ran the bootstrap, so a subset deployment claimed
   // the full city's totals -- 858,602 PLUTO records while holding 42,544.
   // Reconciling here means the sources panel self-corrects every day.
-  await query(`SELECT aptscore.reconcile_dataset_versions()`);
+  await query(`SELECT aptright.reconcile_dataset_versions()`);
 
   return {
     rowsSynced,

@@ -44,15 +44,15 @@
 --
 -- After any edit, run `make etl-refresh` and read category_match_rate.
 
-CREATE TABLE IF NOT EXISTS aptscore.violation_category_rules (
+CREATE TABLE IF NOT EXISTS aptright.violation_category_rules (
   priority    smallint PRIMARY KEY,
   category    text     NOT NULL,
   pattern     text     NOT NULL,   -- POSIX regex, applied case-insensitively (~*)
   note        text
 );
 
-TRUNCATE aptscore.violation_category_rules;
-INSERT INTO aptscore.violation_category_rules (priority, category, pattern, note) VALUES
+TRUNCATE aptright.violation_category_rules;
+INSERT INTO aptright.violation_category_rules (priority, category, pattern, note) VALUES
   (5,  'vacate',     '(VACATED BY THIS DEPARTMENT|CANNOT BE REOCCUPIED|VACATE ORDER|27-?2142)',
        'HPD has ordered the unit vacated. Nothing outranks this: the apartment '
        'is legally uninhabitable.'),

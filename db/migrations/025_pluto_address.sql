@@ -11,4 +11,4 @@
 -- registration behind it. Scripts/load-pluto-addresses.mjs fills it.
 --
 -- Re-runnable: IF NOT EXISTS, so applying this twice is a no-op.
-ALTER TABLE aptscore.pluto ADD COLUMN IF NOT EXISTS address text;
+ALTER TABLE aptright.pluto ADD COLUMN IF NOT EXISTS address text;

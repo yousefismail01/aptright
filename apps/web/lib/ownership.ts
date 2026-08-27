@@ -179,13 +179,13 @@ export async function syncOwnership(budgetMs = 210_000): Promise<OwnershipResult
 
   const buildingsNamed = await stage(rows);
   const [{ n }] = await queryLong<{ n: string }>(
-    `SELECT aptscore.refresh_portfolios()::text AS n`);
+    `SELECT aptright.refresh_portfolios()::text AS n`);
 
   await query(
-    `UPDATE aptscore.dataset_versions SET loaded_at = now(), row_count = $2
+    `UPDATE aptright.dataset_versions SET loaded_at = now(), row_count = $2
       WHERE dataset = $1`, ['hpd_registrations', regs.length]);
   await query(
-    `UPDATE aptscore.dataset_versions SET loaded_at = now(), row_count = $2
+    `UPDATE aptright.dataset_versions SET loaded_at = now(), row_count = $2
       WHERE dataset = $1`, ['hpd_contacts', officers.length]);
 
   return {
@@ -235,12 +235,12 @@ async function stage(rows: Row[]): Promise<number> {
       WITH cleared AS (
         -- A building whose registration has lapsed loses its owner name. That
         -- is the point of a full rebuild: silence is what the record now says.
-        UPDATE aptscore.building_metrics bm SET head_officer_name = NULL
+        UPDATE aptright.building_metrics bm SET head_officer_name = NULL
          WHERE bm.head_officer_name IS NOT NULL
            AND NOT EXISTS (SELECT 1 FROM owner_stage s WHERE s.bbl = bm.bbl)
         RETURNING 1
       ), named AS (
-        UPDATE aptscore.building_metrics bm SET head_officer_name = s.name
+        UPDATE aptright.building_metrics bm SET head_officer_name = s.name
           FROM owner_stage s
          WHERE s.bbl = bm.bbl AND bm.head_officer_name IS DISTINCT FROM s.name
         RETURNING 1

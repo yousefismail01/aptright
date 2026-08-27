@@ -72,7 +72,7 @@ describe('cited datasets are described completely or not at all', () => {
   });
 
   it('covers every dataset the sync actually writes', () => {
-    // These are the four rows in aptscore.dataset_versions. A fifth appearing
+    // These are the four rows in aptright.dataset_versions. A fifth appearing
     // without an entry here silently loses its citation.
     for (const slug of ['hpd_violations', 'hpd_registrations', 'hpd_contacts', 'pluto_latest']) {
       expect(DATASET_META[slug], slug).toBeDefined();

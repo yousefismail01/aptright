@@ -17,25 +17,25 @@
 -- city dismissed 252" is more informative than either showing them as repairs
 -- or silently dropping them.
 
-ALTER TABLE aptscore.building_metrics
+ALTER TABLE aptright.building_metrics
   ADD COLUMN IF NOT EXISTS dismissed_violations integer;
 
 -- --------------------------------------------------------------------------
 -- Roll up, then remove. Ordered so the count is durable before anything is
 -- deleted: if this transaction fails halfway the rows are still there.
 -- --------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION aptscore.compact_dismissed()
+CREATE OR REPLACE FUNCTION aptright.compact_dismissed()
 RETURNS TABLE (buildings_counted bigint, rows_removed bigint)
 LANGUAGE plpgsql AS $$
 DECLARE
   v_buildings bigint;
   v_rows      bigint;
 BEGIN
-  UPDATE aptscore.building_metrics m
+  UPDATE aptright.building_metrics m
      SET dismissed_violations = d.n
     FROM (
       SELECT bbl, count(*)::int AS n
-        FROM aptscore.violation_scored
+        FROM aptright.violation_scored
        WHERE outcome = 'dismissed'
        GROUP BY bbl
     ) d
@@ -43,15 +43,15 @@ BEGIN
   GET DIAGNOSTICS v_buildings = ROW_COUNT;
 
   -- Everything else we hold a record for genuinely has none.
-  UPDATE aptscore.building_metrics
+  UPDATE aptright.building_metrics
      SET dismissed_violations = COALESCE(dismissed_violations, 0);
 
-  DELETE FROM aptscore.violation_scored WHERE outcome = 'dismissed';
+  DELETE FROM aptright.violation_scored WHERE outcome = 'dismissed';
   GET DIAGNOSTICS v_rows = ROW_COUNT;
 
   -- Statistics go badly stale after a bulk delete, and a stale plan on this
   -- table is what once turned a 45 second refresh into fifty minutes.
-  ANALYZE aptscore.violation_scored;
+  ANALYZE aptright.violation_scored;
 
   RETURN QUERY SELECT v_buildings, v_rows;
 END;
@@ -60,7 +60,7 @@ $$;
 -- --------------------------------------------------------------------------
 -- The daily sync would otherwise re-insert them tomorrow morning.
 -- --------------------------------------------------------------------------
-COMMENT ON COLUMN aptscore.building_metrics.dismissed_violations IS
+COMMENT ON COLUMN aptright.building_metrics.dismissed_violations IS
   'Violations the city withdrew. Counted, not stored: they score zero and are '
   'excluded from the repair rate, so the rows themselves carry no information.';
 
@@ -73,23 +73,23 @@ COMMENT ON COLUMN aptscore.building_metrics.dismissed_violations IS
 -- AFTER we stored it is deleted on the same pass, because the city changing its
 -- mind is exactly the churn this sync exists to track.
 -- --------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION aptscore.absorb_dismissed(p_bbls text[] DEFAULT NULL)
+CREATE OR REPLACE FUNCTION aptright.absorb_dismissed(p_bbls text[] DEFAULT NULL)
 RETURNS bigint LANGUAGE plpgsql AS $$
 DECLARE
   v_rows bigint;
 BEGIN
-  UPDATE aptscore.building_metrics m
+  UPDATE aptright.building_metrics m
      SET dismissed_violations = COALESCE(m.dismissed_violations, 0) + d.n
     FROM (
       SELECT bbl, count(*)::int AS n
-        FROM aptscore.violation_scored
+        FROM aptright.violation_scored
        WHERE outcome = 'dismissed'
          AND (p_bbls IS NULL OR bbl = ANY (p_bbls))
        GROUP BY bbl
     ) d
    WHERE d.bbl = m.bbl;
 
-  DELETE FROM aptscore.violation_scored
+  DELETE FROM aptright.violation_scored
    WHERE outcome = 'dismissed'
      AND (p_bbls IS NULL OR bbl = ANY (p_bbls));
   GET DIAGNOSTICS v_rows = ROW_COUNT;

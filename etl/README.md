@@ -6,12 +6,12 @@ Loads NYC housing data into Postgres. Phase 0 uses three sources.
 |---|---|---|---|
 | `hpd_violations` | `public.hpd_violations` | nycdb | ~11.2M |
 | `hpd_registrations` | `public.hpd_registrations`, `public.hpd_contacts` | nycdb | ~204k + ~810k |
-| PLUTO | `aptscore.pluto` | `load_pluto.sh` (not nycdb) | ~859k |
+| PLUTO | `aptright.pluto` | `load_pluto.sh` (not nycdb) | ~859k |
 
 `hpd_complaints` is **not** loaded in Phase 0. It is ~13M rows and roughly 70% of
 total load time, and nothing in Phase 0 reads it — the Building Condition
 sub-score uses violations only. Because it is absent, no `hpd_complaints` row
-exists in `aptscore.dataset_versions`, and the report renders "not loaded"
+exists in `aptright.dataset_versions`, and the report renders "not loaded"
 rather than implying a building has no complaints.
 
 ## Measured cost of a cold bootstrap
@@ -101,7 +101,7 @@ the table exists, which makes a plain re-load impossible. `load.sh` therefore
 runs `nycdb --drop` first, tolerating failure for the cold-start case.
 
 **Every load records itself.** `load.sh` and `load_pluto.sh` call
-`record_version.sh`, which writes `aptscore.dataset_versions` — including
+`record_version.sh`, which writes `aptright.dataset_versions` — including
 `data_as_of` from Socrata's `rowsUpdatedAt`, the date the *city* published the
 data, as opposed to the date we pulled it. The report's staleness warning reads
 that column, and its freshness budgets are per-dataset (violations 7 days,
@@ -137,7 +137,7 @@ and target tables. Adding a dataset means adding a row there.
 ```
 
 **`category_match_rate` is the number to watch.** It is the share of violation
-descriptions that matched a rule in `aptscore.violation_category_rules`.
+descriptions that matched a rule in `aptright.violation_category_rules`.
 Anything unmatched scores as `other` at base weight 2, instead of up to 20.
 
 The first version of the rules scored **0.478** — more than half the corpus fell

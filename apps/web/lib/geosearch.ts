@@ -86,7 +86,7 @@ export async function autocomplete(text: string): Promise<AutocompleteResult> {
 async function cachedSuggestions(norm: string): Promise<AddressSuggestion[] | null> {
   try {
     const rows = await query<{ suggestions: AddressSuggestion[] }>(
-      `SELECT suggestions FROM aptscore.geocode_cache
+      `SELECT suggestions FROM aptright.geocode_cache
         WHERE query = $1 AND cached_at > now() - ($2 || ' days')::interval`,
       [norm, STALE_FALLBACK_MAX_AGE_DAYS],
     );
@@ -99,7 +99,7 @@ async function cachedSuggestions(norm: string): Promise<AddressSuggestion[] | nu
 async function persist(norm: string, suggestions: AddressSuggestion[]): Promise<void> {
   try {
     await query(
-      `INSERT INTO aptscore.geocode_cache (query, suggestions, cached_at)
+      `INSERT INTO aptright.geocode_cache (query, suggestions, cached_at)
        VALUES ($1, $2::jsonb, now())
        ON CONFLICT (query) DO UPDATE
          SET suggestions = EXCLUDED.suggestions, cached_at = EXCLUDED.cached_at`,

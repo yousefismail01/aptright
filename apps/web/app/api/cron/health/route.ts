@@ -114,7 +114,7 @@ export async function GET(req: Request) {
       `SELECT dataset,
               EXTRACT(EPOCH FROM (now() - loaded_at)) / 3600 AS hours,
               (CURRENT_DATE - data_as_of)                    AS data_age_days
-         FROM aptscore.dataset_versions`);
+         FROM aptright.dataset_versions`);
 
     const checks = rows.map((r) => {
       const limit = STALE_AFTER_HOURS[r.dataset] ?? 8_760;
