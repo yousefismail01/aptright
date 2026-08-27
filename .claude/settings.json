@@ -19,6 +19,19 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/migration-unapplied.sh\"",
+            "timeout": 10,
+            "statusMessage": "Checking whether a migration needs applying"
+          }
+        ]
+      }
     ]
   }
 }

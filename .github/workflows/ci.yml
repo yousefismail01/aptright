@@ -1,0 +1,58 @@
+# The only gate that runs when nobody is watching.
+#
+# Everything else guarding this repo -- the hooks, /ship, the review agents --
+# lives inside a Claude session. A commit made any other way passes through
+# none of it, and 24 commits went out here in a single day.
+#
+# Deliberately not a deploy pipeline. Vercel already builds on push; duplicating
+# that would produce two builds per commit and hide which one is authoritative,
+# which is exactly the confusion that let a push silently fail to deploy.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # The workspace packages compile to dist/ and the web app imports them.
+      # Building these first is what makes the typecheck meaningful rather than
+      # a check against a stale dist from whenever someone last built locally.
+      - run: pnpm -C packages/contracts build
+      - run: pnpm -C packages/scoring build
+
+      - run: pnpm -C apps/web typecheck
+      - run: pnpm -C apps/web test
+
+      # No database, no secrets, no network: 75 tests that run in under a
+      # second. If a check here ever needs a DATABASE_URL, it belongs in a
+      # script somebody runs deliberately, not in the gate on every push.
+
+      # Every migration must stay re-runnable. There is no migrations table, so
+      # `make db-migrate` reapplies all of them and a cold start depends on it.
+      - name: migrations are re-runnable
+        run: |
+          fail=0
+          for f in db/migrations/*.sql; do
+            grep -qiE 'IF NOT EXISTS|IF EXISTS|CREATE OR REPLACE|ON CONFLICT' "$f" || {
+              echo "::error file=$f::not re-runnable — needs an IF NOT EXISTS / IF EXISTS / CREATE OR REPLACE guard"
+              fail=1
+            }
+          done
+          exit $fail
