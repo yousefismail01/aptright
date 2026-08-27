@@ -15,10 +15,20 @@ export const dynamic = 'force-dynamic';
  * advancing. A reader would go on being told these records are current.
  *
  * So this asks the one question that matters -- when did each dataset last
- * move -- and answers with an HTTP status, because that is the thing an uptime
- * check can already see. 200 healthy, 503 stale. Point any monitor at it with
- * the cron secret and the failure becomes something that pages you rather than
- * something you notice in a month.
+ * move -- and answers with an HTTP status: 200 healthy, 503 stale.
+ *
+ * AND IT PUSHES, RATHER THAN WAITING TO BE POLLED. Pointing an uptime monitor
+ * at this endpoint would work and would be the wrong shape twice over. Neon
+ * suspends the compute when it is idle, so a check every few minutes keeps the
+ * database awake around the clock -- about nineteen dollars a month against a
+ * bill that is currently one, to ask a question whose answer changes daily. And
+ * polling cannot see the failure that matters most: a cron that has stopped
+ * running altogether still serves a cheerful 200 from this route when something
+ * finally calls it.
+ *
+ * A heartbeat catches both. Set HEALTHCHECK_URL and this pings it only when
+ * every dataset is current. Silence then means either the data went stale or
+ * the schedule stopped, and those are the same alarm.
  *
  * THE THRESHOLDS ARE THE PUBLISHING CADENCE PLUS SLACK, not round numbers.
  * HPD restamps violations daily, so two days late is a real fault. Registrations
@@ -48,6 +58,24 @@ const STALE_AFTER_HOURS: Record<string, number> = {
   rent_stabilization: 10_950,
 };
 
+/**
+ * Tell the outside world we are alive, and never let that fail the check.
+ *
+ * A heartbeat service being down is not a reason to report the data as stale --
+ * that would turn somebody else's outage into a false alarm about our own. The
+ * short timeout is because this runs on the way out of a cron and must not hold
+ * a function open waiting on a third party.
+ */
+async function beat(): Promise<void> {
+  const target = process.env.HEALTHCHECK_URL;
+  if (!target) return;
+  try {
+    await fetch(target, { method: 'GET', signal: AbortSignal.timeout(8_000) });
+  } catch (e) {
+    console.warn('[cron/health] heartbeat ping failed:', (e as Error).message);
+  }
+}
+
 export async function GET(req: Request) {
   const denied = requireCronSecret(req, 'cron/health');
   if (denied) return denied;
@@ -73,8 +101,11 @@ export async function GET(req: Request) {
     const stale = checks.filter((c) => c.stale);
     if (stale.length > 0) {
       console.error('[cron/health] STALE:', JSON.stringify(stale));
+      // Deliberately no ping. Silence is the signal.
       return NextResponse.json({ ok: false, stale, checks }, { status: 503 });
     }
+
+    await beat();
     return NextResponse.json({ ok: true, checks });
   } catch (e) {
     // A health check that cannot reach the database is itself the alert.
