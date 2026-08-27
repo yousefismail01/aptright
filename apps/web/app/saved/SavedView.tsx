@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
 import { useShortlist } from '../../lib/shortlist';
 import { entriesToHref } from '../../lib/compare-params';
 import { SearchBox } from '../../components/SearchBox';
@@ -13,7 +14,48 @@ function tone(score: number | null) {
 }
 
 export function SavedView() {
-  const { list, ready, remove } = useShortlist();
+  const { list, ready, remove, syncScores } = useShortlist();
+
+  /**
+   * The stored score is a snapshot from whenever the building was saved, and
+   * the scoring changes. Left alone it drifts against the report it links to,
+   * so the list asks the server what these buildings score now and writes the
+   * answer back.
+   *
+   * One request for the whole list, not one per building: a full report is tens
+   * of kilobytes and this needs a two digit number.
+   *
+   * It renders the stored value until the answer arrives rather than showing
+   * nothing -- a slightly stale number for a moment beats an empty column, and
+   * the whole point of keeping a copy in the browser was that this page renders
+   * before any request finishes.
+   */
+  const [fresh, setFresh] = useState<Record<string, number | null>>({});
+  const asked = useRef('');
+  useEffect(() => {
+    if (!ready || list.length === 0) return;
+    const bbls = list.map((b) => b.bbl).sort().join(',');
+    if (asked.current === bbls) return;   // the list has not changed
+    asked.current = bbls;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(`/api/scores?bbls=${encodeURIComponent(bbls)}`);
+        const data = (await res.json()) as {
+          ok: boolean; scores: Record<string, { score: number | null }>;
+        };
+        if (cancelled || !data.ok) return;
+        const map = Object.fromEntries(
+          Object.entries(data.scores).map(([bbl, v]) => [bbl, v.score]));
+        setFresh(map);
+        syncScores(map);
+      } catch {
+        // The list already has something to show. A failed refresh is not worth
+        // an error state on a page that is otherwise complete.
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [ready, list, syncScores]);
 
   const compareHref = entriesToHref(
     list.slice(0, 4).map((b) => ({ bbl: b.bbl, lat: 0, lon: 0, label: b.label })),
@@ -58,10 +100,12 @@ export function SavedView() {
       ) : (
         <>
           <ul className="mt-10 divide-y divide-rule-soft border-y border-rule">
-            {list.map((b) => (
+            {list.map((b) => {
+              const score = b.bbl in fresh ? fresh[b.bbl]! : b.score;
+              return (
               <li key={b.bbl} className="flex items-center gap-4 py-4">
-                <span className={`font-display w-12 shrink-0 text-2xl ${tone(b.score)}`}>
-                  {b.score ?? '–'}
+                <span className={`font-display w-12 shrink-0 text-2xl ${tone(score)}`}>
+                  {score ?? '–'}
                 </span>
                 <Link href={`/b/${b.bbl}`} className="min-w-0 flex-1 group">
                   <span className="block truncate font-medium group-hover:underline">
@@ -77,7 +121,8 @@ export function SavedView() {
                   remove
                 </button>
               </li>
-            ))}
+              );
+            })}
           </ul>
 
           {list.length > 1 && (

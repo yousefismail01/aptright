@@ -76,5 +76,29 @@ export function useShortlist() {
 
   const has = useCallback((bbl: string) => list.some((x) => x.bbl === bbl), [list]);
 
-  return { list, ready, save, remove, has };
+  /**
+   * Replace the stored scores with what the server currently reports.
+   *
+   * The saved entry keeps a score so the list can render before any request
+   * finishes. That copy is a snapshot of the scoring as it stood when the
+   * building was saved, and the scoring changes -- so without this it drifts
+   * quietly and forever, and the list ends up disagreeing with the report it
+   * links to. Writing the fresh value back means the drift lasts one page load
+   * rather than until the entry is deleted.
+   */
+  const syncScores = useCallback((fresh: Record<string, number | null>) => {
+    setList((prev) => {
+      let changed = false;
+      const next = prev.map((b) => {
+        if (!(b.bbl in fresh) || fresh[b.bbl] === b.score) return b;
+        changed = true;
+        return { ...b, score: fresh[b.bbl] ?? null };
+      });
+      if (!changed) return prev;
+      write(next);
+      return next;
+    });
+  }, []);
+
+  return { list, ready, save, remove, has, syncScores };
 }
