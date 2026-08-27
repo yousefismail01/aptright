@@ -20,9 +20,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # No `version:` here on purpose. package.json already pins
+      # packageManager: pnpm@9.12.3, and specifying both makes the action fail
+      # outright with "Multiple versions of pnpm specified" -- which is how the
+      # first two runs of this workflow died in eleven seconds. Letting it read
+      # the pin also means CI and a laptop can never drift to different pnpm.
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
 
       - uses: actions/setup-node@v4
         with:
