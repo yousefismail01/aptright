@@ -60,6 +60,10 @@ const BASE = SITE_URL;
 const STATIC_PAGES: MetadataRoute.Sitemap = [
   { url: BASE, changeFrequency: 'weekly', priority: 1 },
   { url: `${BASE}/how-it-works`, changeFrequency: 'monthly', priority: 0.6 },
+  // Higher than the methodology page and every building page. It is the only
+  // thing here that is not a public record restated -- the backtest result is
+  // ours, and it is the page most likely to be worth a link from somebody else.
+  { url: `${BASE}/what-predicts-a-bad-building`, changeFrequency: 'monthly', priority: 0.8 },
   { url: `${BASE}/privacy`, changeFrequency: 'yearly', priority: 0.3 },
   { url: `${BASE}/terms`, changeFrequency: 'yearly', priority: 0.3 },
 ];

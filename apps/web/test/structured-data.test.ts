@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
 import { DATASET_META, NYC_TERMS, landingUrl } from '../lib/dataset-meta';
 
 /**
@@ -106,5 +106,34 @@ describe('dataset creator uses the type Google will accept', () => {
 
   it('does not reach for a more specific subtype', () => {
     expect(source).not.toContain("'@type': 'GovernmentOrganization'");
+  });
+});
+
+/**
+ * The title tag is the strongest on-page ranking signal and the line a person
+ * decides to click. It used to read "543 WEST 146TH STREET | AptRight" — brand
+ * first, finding nowhere — and a search for that building's address plus
+ * "violations" returned a competitor at position one titled "267 West 146
+ * Street, Manhattan: 100+ Open HPD Violations", with this site absent from the
+ * page for a page it had indexed.
+ *
+ * A source assertion, because the regression is somebody tidying the title back
+ * into a brand template.
+ */
+describe('the building title leads with the finding', () => {
+  const source = readFileSync(
+    new URL('../app/b/[bbl]/page.tsx', import.meta.url), 'utf8');
+
+  it('puts the open violation count in the title', () => {
+    expect(source).toContain('Open HPD Violation');
+    expect(source).toContain('const title = `${where}: ${finding}`');
+  });
+
+  it('does not lead with the brand', () => {
+    expect(source).not.toContain('} | AptRight`;');
+  });
+
+  it('sends addresses through title case, not raw HPD capitals', () => {
+    expect(source).toContain('titleCase(s.address');
   });
 });

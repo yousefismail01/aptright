@@ -47,6 +47,16 @@ export async function generateStaticParams() {
  * and gives Next a route to generate a preview card from, which a query string
  * cannot do.
  */
+/**
+ * Sentence-shaped capitals for a search result. HPD stores "543 WEST 146TH
+ * STREET"; Google shows titles verbatim and a line of capitals reads as spam,
+ * which costs clicks. Ordinals stay lowercase — "146Th" is worse than shouting.
+ */
+function titleCase(s: string): string {
+  return s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase())
+    .replace(/\b(\d+)(St|Nd|Rd|Th)\b/g, (_, n, o) => n + o.toLowerCase());
+}
+
 export async function generateMetadata(
   { params }: { params: Promise<{ bbl: string }> },
 ): Promise<Metadata> {
@@ -61,7 +71,30 @@ export async function generateMetadata(
     };
   }
 
-  const title = `${s.address ?? describeBbl(s.bbl)} | AptRight`;
+  /*
+   * THE TITLE CARRIES THE FINDING, NOT THE BRAND.
+   *
+   * It was `543 WEST 146TH STREET | AptRight`, which spends the strongest
+   * on-page ranking signal and the line a human decides to click on saying our
+   * own name — a thing nobody searches for. Searching that building's address
+   * with the word "violations" returned a competitor at position one, titled
+   * "267 West 146 Street, Manhattan: 100+ Open HPD Violations", and this site
+   * nowhere on the page, for a page it has indexed.
+   *
+   * The number is already computed. Putting it where it is read costs nothing
+   * and is also more honest: the title now says what the page will tell you.
+   *
+   * Title case, because HPD stores addresses shouting and a SERP result in
+   * capitals reads as spam. This is presentation for one line; the page itself
+   * still shows the record's own spelling.
+   */
+  const where = titleCase(s.address ?? describeBbl(s.bbl));
+  const finding =
+    s.score === null ? 'Housing Record'
+      : s.openHazardous > 0
+        ? `${s.openHazardous} Open HPD Violation${s.openHazardous === 1 ? '' : 's'}`
+        : 'No Open Hazardous Violations';
+  const title = `${where}: ${finding}`;
   const description =
     s.score === null
       ? 'The city holds no record for this building.'

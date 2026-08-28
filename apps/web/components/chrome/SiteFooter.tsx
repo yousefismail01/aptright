@@ -16,6 +16,9 @@ export function SiteFooter() {
             <Link href="/how-it-works" className="py-2 text-ink-soft underline-offset-4 hover:text-ink hover:underline">
               How it works
             </Link>
+            <Link href="/what-predicts-a-bad-building" className="py-2 text-ink-soft underline-offset-4 hover:text-ink hover:underline">
+              What predicts a bad building
+            </Link>
             <Link href="/saved" className="py-2 text-ink-soft underline-offset-4 hover:text-ink hover:underline">
               Saved buildings
             </Link>
